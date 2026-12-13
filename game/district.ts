@@ -30,7 +30,7 @@ export function district(scene:T.Scene,block:Block){
   byMat.get(m)!.push([o.matrix.clone(),new T.Color(c)])
  }
  // Extend the street grid to a real perimeter, with broad aprons around all the outer blocks.
- add(new V(60,-.38,-45),830,.6,720,0x525361)
+ add(new V(60,-.72,-45),830,.6,720,0x525361)
  block(new V(60,-.33,-45),new V(430,.5,340))
  for(const x of [-167,-60,60,180,289])for(const z of [-231,-135,-45,45,142]){
   if(x>-140&&x<260&&z>-190&&z<100)continue
@@ -193,7 +193,7 @@ export async function populate(scene:T.Scene){
    const s=wrap(car.offset+t*car.dir*car.v,car.len)
    car.p.set(car.x+s*car.ux,.036,car.z+s*car.uz)
    car.dist=p.distanceToSquared(car.p)
-   if(working&&Math.abs(car.p.x+76)<20&&Math.abs(car.p.z-4)<14)car.dist=Infinity
+   if(working&&Math.abs(car.p.x-p.x-9)<20&&Math.abs(car.p.z-p.z+2.4)<14)car.dist=Infinity
    if(car.dist<196&&p.y<2){
     // Civilian traffic yields laterally in a small area around the player.
     const side=(car.p.x-p.x)*car.uz-(car.p.z-p.z)*car.ux
@@ -217,5 +217,5 @@ export async function populate(scene:T.Scene){
    }
   }
  }
- return {change,update,stats:()=>({people:animations[active].filter(o=>o.root.visible).length,cars:carPools[active].filter(o=>o.root.visible).length})}
+ return {patrolCar:(winter:boolean)=>models[+winter][2].clone(),change,update,stats:()=>({people:animations[active].filter(o=>o.root.visible).length,cars:carPools[active].filter(o=>o.root.visible).length})}
 }

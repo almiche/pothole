@@ -1,13 +1,16 @@
+import {arrival} from './arrival'
+import type {createCampaign} from '../campaign'
 import * as T from 'three'
 import type R from '@dimforge/rapier3d-compat'
-import {Patch,Ride,X,Z} from './surface'
+import {capacity,type Supplies} from '../supplies'
+import {Patch,Ride,sites,roadCutouts} from './surface'
 import './job.css'
 import {sfx,effectsContext} from '../music'
 const V=T.Vector3,{clamp,smoothstep}=T.MathUtils
-type Host={scene:T.Scene,cam:T.PerspectiveCamera,player:T.Group,chassis:R.RigidBody,keys:Set<string>,worker:T.Group,tool:T.Group,
+type Host={campaign:ReturnType<typeof createCampaign>,supplies:Supplies,scene:T.Scene,cam:T.PerspectiveCamera,player:T.Group,chassis:R.RigidBody,keys:Set<string>,worker:T.Group,tool:T.Group,
  load:(name:string)=>Promise<T.Group>,getState:()=>{winter:boolean,busy:boolean,contact:number,cold?:T.Group},brake:()=>void}
 type Phase='drive'|'exit'|'clean'|'pour'|'tamp'|'clear'|'ride'|'report'|'return'
-export async function installRepair({scene,cam,player,chassis,keys,worker,tool,load,getState,brake}:Host){
+export async function installRepair({campaign,supplies,scene,cam,player,chassis,keys,worker,tool,load,getState,brake}:Host){
  const kit=await load('sculpt')
  for(const o of kit.children){
   if(!(o instanceof T.Mesh))continue
@@ -29,47 +32,61 @@ export async function installRepair({scene,cam,player,chassis,keys,worker,tool,l
  const frost=kit.getObjectByName('Frost')!.clone()
  frost.position.y=.226;winterCar.getObjectByName('Body')!.add(frost)
  const shops=collect('Shops','Trees','Leaves','Eaves')
- shops.position.set(X,0,-9.65) // use the live storefronts
- const keyLight=new T.PointLight(0xffcd89,43,13,2)
- keyLight.position.set(X+2.6,4,1.4);scene.add(keyLight)
- const trimLight=new T.PointLight(0xffecdc,23,11,2)
- trimLight.position.set(X-1,3,7);scene.add(trimLight)
- const field=new Patch(),site=new T.Group()
- site.position.set(X,0,Z);scene.add(field.mesh,site)
- const storage='pothole.market.v1'
- let record=JSON.parse(localStorage.getItem(storage)||'null')
- if(record)field.restore(record.data)
- let respect=record?.respect??50
- // Clip just the visual street layers. Rapier still supports the parked pickup.
- const streets=new WeakSet<T.Material>()
- function clip(m:T.Material,patch:boolean){
-  streets.add(m)
-  const prev=m.onBeforeCompile
-  m.onBeforeCompile=(s:T.WebGLProgramParametersWithUniforms,r:T.WebGLRenderer)=>{
-   prev.call(m,s,r)
-   s.vertexShader='varying vec3 jobPos;\n'+s.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\njobPos=(modelMatrix*vec4(transformed,1.)).xyz;')
-   s.fragmentShader='varying vec3 jobPos;\n'+s.fragmentShader.replace('#include <clipping_planes_fragment>',`#include <clipping_planes_fragment>
-    vec2 localJob=jobPos.xz-vec2(${X.toFixed(2)},${Z.toFixed(2)});
-    if(abs(localJob.x)<1.62&&abs(localJob.y)<1.62){
-     float a=atan(localJob.y,localJob.x);
-     float r=length(localJob/vec2(1.32,.98))/(1.+.074*sin(7.*a)+.09*cos(5.*a)+.04*cos(13.*a));
-     if(r ${patch?'>1.10':'<1.025'}) discard;
-    }`)
-  }
-  m.needsUpdate=true
+ const storage='pothole.route.v2'
+ type Result={data:number[][],score:ReturnType<Patch['score']>}
+ type Route={base:number,turn:number,respect:number,results:(Result|null)[]}
+ const route:Route={base:Math.floor(Math.random()*4294967296),turn:0,respect:50,results:sites.map(()=>null)}
+ try{
+  const saved=JSON.parse(localStorage.getItem(storage)||'null')
+  const legacy=JSON.parse(localStorage.getItem('pothole.market.v1')||'null')
+  if(saved?.results?.length===sites.length)Object.assign(route,saved)
+  else if(Number.isFinite(legacy?.respect))route.respect=legacy.respect
+ }catch{}
+ function save(){
+  try{localStorage.setItem(storage,JSON.stringify(route))}catch{}
+  supplies.save()
  }
- clip(field.mesh.material,true)
- function cut(){
-  scene.traverse(o=>{
-   if(!(o instanceof T.Mesh))return
-   for(const m of Array.isArray(o.material)?o.material:[o.material]){
-    if(!streets.has(m)&&['dry-asphalt','packed-snow','slushy-road','polished-ice'].includes(m.name))clip(m,false)
+ let index=route.turn%sites.length
+ const seed=(turn:number)=>(route.base+Math.imul(turn,0x9e3779b9))>>>0
+ const kind=(turn:number)=>(turn+Math.floor(turn/sites.length))%4
+ const fields=sites.map(({x,z},i)=>{
+  const turn=route.turn-index+i-(i>index&&route.turn>=sites.length?sites.length:0)
+  const patch=new Patch(seed(turn),kind(turn))
+  patch.mesh.position.set(x,.007,z);scene.add(patch.mesh)
+  const result=route.results[i]
+  if(result)patch.restore(result.data)
+  return patch
+ })
+ let field=fields[index],retry=false
+ const site=new T.Group(),bay=new T.Group()
+ const keyLight=new T.PointLight(0xffcd89,43,13,2),trimLight=new T.PointLight(0xffecdc,23,11,2)
+ keyLight.position.set(2.6,4,-2.2);trimLight.position.set(-1,3,3.4)
+ scene.add(site,bay);site.add(keyLight,trimLight)
+ const entry=arrival(site,player)
+ const impact=new T.Mesh(new T.RingGeometry(.95,1,72),new T.MeshBasicMaterial({transparent:true,depthTest:false,color:0xeaff50}))
+ impact.renderOrder=10;impact.rotation.x=-Math.PI/2;site.add(impact)
+ const cuts=roadCutouts(fields)
+ cuts.cut(scene)
+ function locate(){
+  const {x,z}=sites[index]
+  field=fields[index]
+  site.position.set(x,0,z)
+  bay.position.set(x-9,.081,z+2.4)
+ }
+ locate();save()
+ function dispatch(){
+  if(!retry){
+   route.turn++;index=route.turn%sites.length
+   if(route.turn>=sites.length){
+    fields[index].reshape(seed(route.turn),kind(route.turn))
+    route.results[index]=null
+    cuts.refresh()
    }
-  })
+   locate()
+  }
+  retry=false;save()
  }
- cut()
- const bay=new T.Group(),paint=new T.MeshBasicMaterial({color:0xffcc36})
- scene.add(bay);bay.position.set(-85,.081,6)
+ const paint=new T.MeshBasicMaterial({color:0xffcc36})
  for(const sign of [-1,1]){
   for(const end of [false,true]){
    const edge=new T.Mesh(new T.PlaneGeometry(end?.15:11,end?5:.15),paint)
@@ -125,6 +142,13 @@ export async function installRepair({scene,cam,player,chassis,keys,worker,tool,l
   }
  }
  dress()
+ function scatter(){
+  for(const [i,d] of debris.entries()){
+   const p=field.inside[Math.floor(field.inside.length*((i*.61803398875+.31)%1))]
+   d.x=p.x*.93;d.z=p.z*.93;d.progress=0
+  }
+ }
+ scatter()
  let lastUI=''
  const ui=document.createElement('section')
  ui.id='job';document.body.append(ui)
@@ -134,9 +158,11 @@ export async function installRepair({scene,cam,player,chassis,keys,worker,tool,l
  const moving=()=>phase==='clean'||phase==='pour'||phase==='tamp'
  const locked=()=>phase!=='drive'
  const down=(k:string)=>Number(keys.has(k))
- const reach=()=>Math.hypot(aim.x-hero.position.x,aim.z-hero.position.z-(phase==='tamp'?.06:.34))
+ const reach=()=>Math.hypot(aim.x-hero.position.x,aim.z-hero.position.z-(phase==='tamp'?.32:.34))
  const beat=()=>.5+.5*Math.cos(age*2*Math.PI/.84)
- const clearKeys=()=>{keys.clear();pointer=false}
+ let scripted=false,quick=false,owner=-1,chain=0,best=0,hitAge=5,perfectHit=false,pourAt=0
+ let skimmed=0,medal="",wheelPeak=0,hitBump=false
+ const clearKeys=()=>{keys.clear();pointer=false;owner=-1}
  let audio:AudioContext|undefined,pointer=false
  function beep(freq:number,duration:number,volume=.09){
   if(!audio)return
@@ -147,74 +173,115 @@ export async function installRepair({scene,cam,player,chassis,keys,worker,tool,l
  }
  function enter(p:Phase){phase=p;age=0;clearKeys();flash=0}
  function begin(){
+  quick=!!route.results[index]
+  chain=best=skimmed=0;hitAge=5
+  entry.begin(!scripted);scripted=false
   audio=effectsContext()
   chassis.setLinvel(new V(),true);chassis.setAngvel(new V(),true);chassis.sleep();brake()
   start.copy(player.position).sub(site.position).setY(0)
   exitSpot.copy(start).add(new V(.7,0,-2.24))
   mateSpot.copy(start).add(new V(-1,0,-2.24))
   field.restore();aim.set(0,0,0);foot.set(-1.36,0,-.48);time=75;cool=0
-  dirty=0
-  debris.forEach((d,i)=>{
-   const r=.19+.75*Math.sqrt(i/30)
-   d.x=Math.cos(i*2.4)*r*1.23;d.z=Math.sin(i*2.4)*r*.93
+  dirty=0;scatter()
+  debris.forEach(d=>{
    d.progress=d.type===2&&!getState().winter?1:0
    if(!d.progress)dirty++
   })
   car=getState().winter?winterCar:summerCar
-  sfx('door');enter('exit');beep(480,.26)
+  enter('exit');beep(480,.26)
  }
  function finish(){
   score=field.score(time)
   const quality=(score.coverage+score.flatness+score.compaction)/3
-  delta=Math.round((quality-70)/4)+(time>0?2:-5)
-  respect=clamp(respect+delta,0,100)
-  record={data:field.save(),respect,score}
-  localStorage.setItem(storage,JSON.stringify(record))
+  const smooth=score.coverage>=80&&score.flatness>=63&&score.compaction>=75
+  medal=!time?'TIME UP':smooth&&quality>=90?'GOLD':smooth?'SILVER':quality>=70?'BRONZE':'ROUGH'
+  wheelPeak=0;hitBump=false
+  delta=time<=0?-4:!smooth?-2:Math.round((quality-70)/4)+2
+  route.respect=clamp(route.respect+delta,0,100)
+  route.results[index]={data:field.save(),score}
+  campaign.complete(route.turn,{...score,respect:route.respect})
+  save()
   foot.copy(hero.position).setY(0);ride=new Ride();enter('clear');beep(time>0?770:160,.6)
  }
  function strike(){
-  if(cool>0||reach()>1.15)return
+  if(cool>0)return
+  if(!field.inside.some(p=>p.loose>.001&&Math.hypot(p.x-aim.x,p.z-aim.z)<.48)){
+   chain=0;flash=.36;message='Aim at loose mix';return
+  }
   const perfect=beat()>.73
+  chain=perfect?chain+1:0
+  best=Math.max(best,chain)
+  if(chain&&chain%3===0)time=Math.min(75,time+2)
+  hitAge=0;perfectHit=perfect
+  impact.position.copy(aim);impact.position.y=.12
   sfx("tamper_hit");field.apply(aim.x,aim.z,false,perfect?1:.42)
-  cool=.36;flash=.34;message=perfect?'K-CHUNK!':'THOK'
+  cool=.36;flash=.34;message=perfect?(chain%3===0?'PERFECT! +2 s':'K-CHUNK! ×'+chain):'THOK'
   beep(perfect?184:100,.23,.32);if(perfect)beep(660,.075)
  }
  function key(e:KeyboardEvent){
   if(!locked()){
    if(e.code!=='KeyE'){if(['KeyR','KeyG','KeyT'].includes(e.code)||e.code.startsWith('Digit'))rest=0;return false}
-   if(!e.repeat&&rest>.32&&!getState().busy&&Math.abs(player.position.x+85)<2.11&&Math.abs(player.position.z-6)<.91&&new V().copy(chassis.linvel()).length()<.085)begin()
+   if(!e.repeat&&rest>.32&&!getState().busy&&Math.abs(player.position.x-bay.position.x)<2.11&&Math.abs(player.position.z-bay.position.z)<.91&&new V().copy(chassis.linvel()).length()<.085)begin()
    return true
   }
   e.preventDefault()
   if(e.repeat)return true
   keys.add(e.code)
-  if(phase==='report'&&e.code==='Enter')enter('return')
-  else if(phase==='tamp'&&e.code==='Enter')finish()
+  if(phase==='report'&&(e.code==='Enter'||e.code==='KeyR')){
+   retry=e.code==='KeyR';enter('return')
+  }else if(phase==='pour'&&e.code==='KeyX'){
+   const amount=field.skim(aim.x,aim.z)
+   skimmed+=amount
+   supplies.asphalt=Math.min(capacity,supplies.asphalt+amount*.8)
+   flash=.45;message=amount>.01?'SKIM! +'+Math.round(amount*.8)+' L':'No loose peak'
+   if(amount)beep(365,.14)
+  }else if(phase==='pour'&&e.code==='KeyF'&&supplies.asphalt<capacity&&time>10){
+   time-=10;supplies.asphalt=capacity;supplies.save()
+   flash=1;message='DELIVERY  −10 s';beep(660,.18)
+  }
+  else if(phase==='tamp'&&e.code==='Enter'){
+   if(!field.inside.some(p=>p.solid>0)){message='Land a hit first';flash=.58}
+   else finish()
+  }
   else if(phase==='tamp'&&e.code==='Space')strike()
   else if(e.code==='KeyQ'&&(phase==='tamp'||phase==='pour'))enter(phase==='pour'?'tamp':'pour')
   return true
  }
- const ray=new T.Raycaster()
+ const ray=new T.Raycaster(),plane=new T.Plane(new V(0,1,0),0),tip=new V()
  function mouse(e:PointerEvent){
-  if(!moving()||!(e.target instanceof HTMLCanvasElement))return
+  if(!moving()||!(e.target instanceof HTMLCanvasElement))return false
+  if(owner!==-1&&owner!==e.pointerId)return false
+  if(e.pointerType==='touch'&&owner===-1&&e.type!=='pointerdown')return false
   ray.setFromCamera(new T.Vector2(e.clientX/innerWidth*2-1,1-e.clientY/innerHeight*2),cam)
-  const hit=ray.intersectObject(field.mesh)[0]
-  if(hit)aim.copy(hit.point).sub(site.position).setY(0)
-  return !!hit
+  const hit=ray.intersectObject(field.mesh)[0]?.point??ray.ray.intersectPlane(plane,tip)
+  if(!hit)return false
+  const x=hit.x-site.position.x,z=hit.z-site.position.z
+  if(Math.abs(x)>1.75||Math.abs(z)>1.55)return false
+  aim.set(clamp(x,-1.52,1.52),0,clamp(z,-1.26,1.26))
+  return true
  }
- window.addEventListener('pointermove',mouse)
+ window.addEventListener('pointermove',e=>{
+  if(e.pointerId===owner)pointer=mouse(e)
+  else if(e.pointerType==='mouse')mouse(e)
+ })
  window.addEventListener('pointerdown',e=>{
-  if(!moving()||e.button||!(e.target instanceof HTMLCanvasElement))return
-  if(!mouse(e))return
-  pointer=true
+  if(e.button||owner!==-1||!mouse(e))return
+  owner=e.pointerId;pointer=true
+  ;(e.target as HTMLCanvasElement).setPointerCapture(owner)
   if(phase==='tamp')strike()
  })
- window.addEventListener('pointerup',()=>pointer=false)
- window.addEventListener('pointercancel',()=>pointer=false)
+ function release(e:PointerEvent){if(owner===e.pointerId){owner=-1;pointer=false}}
+ window.addEventListener('pointerup',release)
+ window.addEventListener('pointercancel',release)
  const pad=document.createElement('nav')
  pad.id='touchJob'
  document.body.append(pad)
  const touch=navigator.maxTouchPoints>0||matchMedia('(pointer:coarse)').matches
+ const delivery=document.createElement('button')
+ delivery.id='delivery';delivery.hidden=true
+ delivery.textContent='Refill  −10 s'
+ delivery.onclick=()=>{key(new KeyboardEvent('keydown',{code:'KeyF'}));keys.delete('KeyF')}
+ document.body.append(delivery)
  let mode=''
  function touchUI(){
   if(!touch)return
@@ -225,8 +292,8 @@ export async function installRepair({scene,cam,player,chassis,keys,worker,tool,l
   const drive=phase==='drive'
   if(drive){pad.innerHTML='';return}
   pad.innerHTML=(drive||moving()?'<div>'+button('KeyA','◀')+button('KeyS',drive?'REV':'▼')+button('KeyD','▶')+button('KeyW',drive?'GO':'▲')+'</div>':'')+
-   '<div>'+(drive?button('Space','BRAKE')+(rest>.32?button('KeyE','START'):''):phase==='report'?button('Enter','RETURN'):moving()?
-   (phase==='tamp'?button('Enter','FINISH'):'')+(phase!=='clean'?button('KeyQ',phase==='pour'?'TAMP':'FILL'):'')+button('Space',phase==='clean'?'BLOW':phase==='pour'?'POUR':'HIT'):'')+'</div>'
+   '<div>'+(drive?button('Space','BRAKE')+(rest>.32?button('KeyE','START'):''):phase==='report'?button('KeyR','RETRY')+button('Enter','NEXT'):moving()?
+   (phase==='tamp'?button('Enter','FINISH'):phase==='pour'?button('KeyX','SKIM'):'')+(phase!=='clean'?button('KeyQ',phase==='pour'?'TAMP':'FILL'):'')+button('Space',phase==='clean'?'BLOW':phase==='pour'?'POUR':'HIT'):'')+'</div>'
  }
  const fingers=new Map<number,string>()
  pad.onlostpointercapture=e=>{
@@ -246,23 +313,28 @@ export async function installRepair({scene,cam,player,chassis,keys,worker,tool,l
  function work(dt:number){
   time=Math.max(0,time-dt)
   if(!time){finish();return}
-  const walk=new V(down('KeyW')-down('KeyS'),0,down('KeyD')-down('KeyA')).normalize().multiplyScalar(dt*1.9)
-  const trim=new V(down('ArrowUp')-down('ArrowDown'),0,down('ArrowRight')-down('ArrowLeft')).normalize().multiplyScalar(dt*1.18)
+  const walk=new V(down('KeyD')-down('KeyA'),0,down('KeyS')-down('KeyW')).normalize().multiplyScalar(dt*1.9)
+  const trim=new V(down('ArrowRight')-down('ArrowLeft'),0,down('ArrowDown')-down('ArrowUp')).normalize().multiplyScalar(dt*1.18)
   aim.add(walk).add(trim).clamp(new V(-1.52,0,-1.26),new V(1.52,0,1.26))
-  const offset=phase==='tamp'?.54:phase==='pour'?.86:1.28
-  const goal=aim.clone().sub(new V(offset,0,phase==='tamp'?.06:.34))
-  const diff=goal.sub(foot).clampLength(0,dt*2.65)
+  const offset=phase==='tamp'?.96:phase==='pour'?1.04:1.28
+  const goal=aim.clone().sub(new V(offset,0,phase==='tamp'?.32:.34))
+  const diff=goal.sub(foot).clampLength(0,dt*6.5)
   foot.add(diff);pose(hero,foot,0,diff.length()/dt)
-  if(phase==='tamp'||!(pointer||down('Space'))||reach()>1.64)return
-  if(clock>soundAt){beep(phase==='pour'?125:490+60*Math.sin(clock*22),.14,.058);soundAt=clock+.078}
-  if(phase==='pour'){field.apply(aim.x,aim.z,true,dt);return}
+  const firing=pointer||down('Space')
+  if(phase==='tamp'||(!firing&&phase!=='clean'))return
+  if(phase==='pour'&&!supplies.asphalt)return
+  if(firing&&clock>soundAt){beep(phase==='pour'?125:490+60*Math.sin(clock*22),.14,.058);soundAt=clock+.078}
+  if(phase==='pour'){
+   if(supplies.pour(field,aim.x,aim.z,dt)>0&&clock>=pourAt){sfx('asphalt_pour');pourAt=clock+.65}
+   return
+  }
   dirty=0
   for(const d of debris){
    if(d.progress>=1)continue
-   if(Math.hypot(d.x-aim.x,d.z-aim.z)<.57)d.progress=Math.min(1,d.progress+dt*3.6)
+   if(d.progress>=.48||(firing&&Math.hypot(d.x-aim.x,d.z-aim.z)<.57))d.progress=Math.min(1,d.progress+dt*4.6)
    if(d.progress<1)dirty++
   }
-  if(!dirty){enter('pour');beep(980,.32)}
+  if(!dirty){enter('pour');sfx('patch_clean');flash=.48;message='CLEAN!';beep(980,.32)}
  }
  function pose(g:T.Group,p:T.Vector3,yaw:number,pace:number){
   const swing=Math.min(1,pace)*Math.sin(clock*12)
@@ -285,55 +357,79 @@ export async function installRepair({scene,cam,player,chassis,keys,worker,tool,l
  }
  const lookout=new V(-3.85,0,-3.12),safe=new V(-3.8,0,2.55)
  function tick(dt:number){
-  age+=dt;clock+=dt;cool-=dt;flash-=dt
+  age+=dt;hitAge+=dt;clock+=dt;cool-=dt;flash-=dt
   const state=getState()
-  if(state.winter!==lastWinter){cut();dress();lastWinter=state.winter}
+  if(state.winter!==lastWinter){cuts.cut(scene);dress();lastWinter=state.winter}
   if(!locked()){
    const p=player.position,f=new V(0,0,-1).applyQuaternion(player.quaternion)
-   const inside=Math.abs(p.x+85)+3.4*Math.abs(f.x)+1.6*Math.abs(f.z)<5.5&&
-    Math.abs(p.z-6)+3.4*Math.abs(f.z)+1.6*Math.abs(f.x)<2.5&&f.x>.95
+   const inside=Math.abs(p.x-bay.position.x)+3.4*Math.abs(f.x)+1.6*Math.abs(f.z)<5.5&&
+    Math.abs(p.z-bay.position.z)+3.4*Math.abs(f.z)+1.6*Math.abs(f.x)<2.5&&f.x>.95
    rest=inside&&state.contact===4&&new V().copy(chassis.linvel()).length()<.085&&
      new V().copy(chassis.angvel()).length()<.06&&!state.busy?rest+dt:0
    return false
   }
-  if(phase==='exit'||phase==='return'){
-   const leaving=phase==='exit',t=leaving?age/3:1-age/3
-   path(hero,t,leaving?exitSpot:start.clone().add(new V(.7,0,2.24)),leaving?foot:safe);path(sidekick,t,mateSpot,lookout)
-   if(age>=3){
-    if(leaving)enter('clean')
-    else{enter('drive');chassis.wakeUp();rest=0}
-   }
+  if(phase==='exit'){
+   const frame=quick?2.3+age*1.75:age*1.55
+   entry.animate(frame,start,hero,sidekick,foot,lookout,pose)
+   if(frame>=3){entry.end();enter('clean')}
+  }else if(phase==='return'){
+   const t=age/1.65
+   path(hero,1-t,start.clone().add(new V(.7,0,-2.24)),safe)
+   path(sidekick,1-t,mateSpot,lookout)
+   if(t>=1){enter('drive');chassis.wakeUp();rest=0;dispatch();scatter()}
   }else if(moving())work(dt)
   else if(phase==='clear'){
    pose(hero,foot.clone().lerp(safe,smoothstep(age,0,1.5)),-1,1)
    if(age>1.5)enter('ride')
   }else if(phase==='ride'){
-   ride.step(dt,(x,z)=>field.sample(x,z))
+   ride.step(dt,(x,z)=>{
+    const height=field.sample(x,z)
+    if(Math.abs(height)>Math.abs(wheelPeak))wheelPeak=height
+    return height
+   })
+   if(!hitBump&&Math.abs(wheelPeak)>.052){
+    hitBump=true;flash=.52;message='KA-THUNK!';sfx('pothole_hit')
+   }
    if(ride.distance>15)enter('report')
   }
   return true
  }
  function draw(){
   touchUI()
-  const active=moving(),on=locked(),t=phase==='exit'?smoothstep(age,0,3):phase==='return'?1-smoothstep(age,0,3):+on
+  delivery.hidden=phase!=='pour'||supplies.asphalt>=field.required||time<=10
+  const stock=Math.ceil(supplies.asphalt)
+  const name=sites[index].name.toUpperCase()
+  const depth=Math.round(field.maxDepth*100)
+  const respect=route.respect
+  const active=moving(),on=locked()
   document.body.classList.toggle('working',on)
   bay.visible=!on;paint.color.setHex(rest>.32?0x82ff83:0xffc536)
   for(const [i,g] of cast.entries()){
    shadows[i].visible=g.visible=on
    shadows[i].position.copy(g.position).setY(.055+field.sample(g.position.x,g.position.z))
   }
-  const contact=field.sample(aim.x,aim.z),ready=reach()<=(phase==='tamp'?1.15:1.64)
+  const frame=quick?2.3+age*1.75:age*1.55
+  entry.show(frame,start,phase==='exit',cast)
+  for(const [i,g] of cast.entries())shadows[i].visible=g.visible
+  const contact=field.sample(aim.x,aim.z)
+  const punch=hitAge<.32?1-hitAge/.32:0
+  impact.visible=punch>0&&phase==='tamp'
+  impact.material.color.setHex(perfectHit?0xeaff50:0xff9423)
+  impact.material.opacity=punch;impact.scale.setScalar(.48+.38*(1-punch))
+  cursor.scale.setScalar(phase==='tamp'?1.25-beat()*.25:1)
+  for(const f of fields)f.guides=active&&f===field&&phase!=='clean'
+
   cursor.visible=active;cursor.position.copy(aim).setY(contact+.045)
-  cursor.material.color.setHex(!ready?0xff6464:phase==='tamp'&&beat()>.73?0xeaff54:0x5bfce5)
+  cursor.material.color.setHex(phase==='tamp'&&beat()>.73?0xeaff54:0x5bfce5)
   fan.visible=phase==='clean';hopper.visible=phase==='pour';stamp.visible=phase==='tamp'
   const hand=hero.position.clone().add(new V(.37,.81,.34)),target=aim.clone().setY(contact)
   fan.position.copy(hand);fan.quaternion.setFromUnitVectors(new V(0,0,-1),target.clone().sub(hand).normalize())
   hopper.position.copy(hand).lerp(target,.49).setY(.73+contact)
-  if(stamp.visible&&reach()>1.15)stamp.visible=false
-  stamp.position.copy(target).setY(contact+.02+(cool>0?.1*(1-cool/.36):.145*(1-beat())))
-  const firing=ready&&(pointer||down('Space'))
+  stamp.rotation.z=punch*.085
+  stamp.position.copy(target).setY(contact+.02+(cool>0?.19*Math.sin(Math.PI*(1-cool/.36)):.18*(1-beat())))
+  const firing=pointer||down('Space')
   particles.forEach((g,i)=>{
-   g.visible=(hopper.visible&&!!firing)||(stamp.visible&&flash>0)||(fan.visible&&!!firing)
+   g.visible=(hopper.visible&&supplies.asphalt>0&&!!firing)||(stamp.visible&&flash>0)||(fan.visible&&!!firing)
    const a=i*2.4,k=(clock*3+i/13)%1
    if(stamp.visible)g.position.copy(target).add(new V(Math.cos(a)*(.7-flash),flash*Math.random(),Math.sin(a)*(.7-flash)))
    else g.position.copy(fan.visible?hand:hopper.position).lerp(target,fan.visible?.64+k*.55:k)
@@ -341,11 +437,8 @@ export async function installRepair({scene,cam,player,chassis,keys,worker,tool,l
    g.scale.setScalar(fan.visible?.34:.56)
   })
   for(const d of debris){
-   d.mesh.visible=(phase==='exit'||phase==='clean'||(!on&&!record))&&d.progress<1&&(!(!getState().winter&&d.type===2))
-   if(!on&&!record){
-    const i=debris.indexOf(d);d.x=Math.cos(i*2.4)*.87;d.z=Math.sin(i*2.4)*.7
-   }
-   const k=d.progress,x=d.x+1.9*k,z=d.z*(1+k)
+   d.mesh.visible=(phase==='exit'||phase==='clean'||(!on&&!route.results[index]))&&d.progress<1&&(!(!getState().winter&&d.type===2))
+   const k=smoothstep(d.progress,.45,1),x=d.x+1.9*k,z=d.z*(1+k)
    d.mesh.position.set(x,field.sample(x,z)+.074+Math.sin(k*Math.PI)*.54,z)
   }
   car.visible=carShade.visible=phase==='ride'
@@ -360,41 +453,61 @@ export async function installRepair({scene,cam,player,chassis,keys,worker,tool,l
    })
   }
   if(on){
-   const street=phase==='clear'?smoothstep(age,0,1.5):phase==='ride'||phase==='report'||phase==='return'?1:0
-   const eye=new V(-3.16,3.94,2.46).addScaledVector(hero.position,.33)
-   const look=new V(.04,.15,0).addScaledVector(hero.position,.17).addScaledVector(aim,.16)
-   if(phase==='return'){eye.set(-3.16,3.94,2.46);look.set(0,.15,0)}
-   if(phase==='exit'||phase==='return'){
-    const k=1-smoothstep(t,.12,.9)
-    eye.lerp(start.clone().add(new V(-3,4,phase==='return'?6:-6)),k)
-    look.lerp(hero.position.clone().setY(1),k)
+   const portrait=cam.aspect<1
+   const slope=.32,vert=cam.aspect<1?53:40
+   // Size the view from the actual rim, with extra room for tool and thumb.
+   const halfWidth=field.halfWidth
+   const halfDepth=field.halfDepth
+   const height=Math.max(2.68,halfDepth*3.05,(halfWidth+.31)*2.08/cam.aspect)
+   const back=height/(2*Math.tan(vert*Math.PI/360))
+   const eye=new V(0,Math.cos(slope)*back,Math.sin(slope)*back)
+   const look=new V(0,0,-.025)
+   const chase=cam.quaternion.clone(),baseFov=cam.fov
+   cam.fov=vert
+   if(phase==='exit')entry.frame(frame,start,hero,cam,eye,look)
+   if(phase==='tamp'&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
+    eye.y-=punch*.105;eye.x+=punch*.035*Math.sin(hitAge*62)
    }
-   eye.lerp(new V(-1.28,1.27,5.10),phase==='return'?smoothstep(t,.45,1):street)
-   look.lerp(new V(0,.47,-.35),phase==='return'?smoothstep(t,.45,1):street)
-   if(cam.aspect<1)eye.multiplyScalar(street>0?2.2:1.59)
-   const chase=cam.quaternion.clone()
-   cam.position.lerp(eye.add(site.position),t);cam.lookAt(look.add(site.position));cam.quaternion.slerp(chase,1-t)
-   cam.updateMatrixWorld()
+   const street=phase==='clear'?smoothstep(age,0,1.5):phase==='ride'||phase==='report'||phase==='return'?1:0
+   eye.lerp(new V(-1.28,1.27,5.1).multiplyScalar(portrait?1.74:1),street)
+   look.lerp(new V(0,.47,-.35),street)
+   cam.fov=T.MathUtils.lerp(cam.fov,portrait?65:50,street)
+   const blend=phase==='return'?1-smoothstep(age,.27,1.65):1
+   cam.position.lerp(eye.add(site.position),blend);cam.lookAt(look.add(site.position));cam.quaternion.slerp(chase,1-blend)
+   cam.fov=T.MathUtils.lerp(baseFov,cam.fov,blend);cam.updateProjectionMatrix();cam.updateMatrixWorld()
   }
-  const p=player.position,distance=Math.round(Math.hypot(p.x+85,p.z-6))
+  const p=player.position,distance=Math.round(Math.hypot(p.x-bay.position.x,p.z-bay.position.z))
   const vx=chassis.linvel().x
-  const slow=vx>2 && p.x< -85 && -85-p.x<vx*vx/28+vx*.21 && Math.abs(p.z-6)<1.5
-  const guidance=rest>.32?(touch?'START': 'E')+(record?'　Retry repair':'　Send crew'):
+  const slow=vx>2 && p.x<bay.position.x && bay.position.x-p.x<vx*vx/28+vx*.21 && Math.abs(p.z-bay.position.z)<1.5
+  const guidance=rest>.32?(touch?'START': 'E')+(route.results[index]?'　Retry repair':'　Send crew'):
     slow?(touch?'BRAKE NOW':'SPACE　Brake now'):distance<=3?(touch?'Hold BRAKE':'Hold SPACE')+'　Stop in bay':
-    p.x> -82 && distance<19?'Reverse into bay　 •　 '+distance+' m':'Park eastbound　 •　 '+distance+' m'
+    p.x>bay.position.x+3 && distance<19?'Reverse into bay　 •　 '+distance+' m':'Park eastbound　 •　 '+distance+' m'
   const reason=score.coverage<80?'“There’s still a hole!”':score.flatness<63?'“My coffee’s on the roof!”':score.compaction<75?'“That gravel’s coming loose.”':time<=0?'“The bus already left!”':'“Merci! Smooth all the way.”'
   const local=field.nearest(aim.x,aim.z)
   const cm=Math.round((local.h-.18*local.loose)*100)
-  const help=phase!=='clean'&&!local.depth?'Outside the rim':phase==='clean'?`Sweep all debris · ${dirty} left`:phase==='pour'?`After tamp · ${cm>0?'+':''}${cm} cm   /   aim for 0`:`Strike on lime · ${Math.round(100*local.solid/Math.max(.001,local.solid+local.loose))}% packed`
+  const packedNow=phase==='tamp'?field.score(time).compaction:0
+  const help=phase!=='clean'&&!local.depth?'Outside the rim':phase==='clean'?`Drag to sweep · ${dirty} left`:phase==='pour'?`Settled ${cm>0?'+':''}${cm} cm · ${cm>2?'Skim!':cm< -2?'Fill':'Level!'}`:`Hit on lime · ${packedNow}% packed`
   const title=phase==='clean'?'01  BLOWER':phase==='pour'?'02  ASPHALT':'03  TAMPER'
-  const html=!on?distance>11||touch?'':`<aside>RUE DU MARCHÉ　 /　 ♥ ${respect}<strong>${guidance}</strong></aside>`:
-  active?`<aside>${title}<strong>${ready?help:'Moving into reach…'}</strong>${phase==='tamp'?'<div class="track"><i style="width:'+100*beat()+'%"></i></div>':''}</aside>
+  const meter=phase==='clean'?Math.round((1-dirty/(getState().winter?30:20))*100):phase==='pour'?field.level:packedNow
+  const wheelCm=Math.round(wheelPeak*100)
+  const result=wheelCm>3?'Bump +'+wheelCm+' cm':wheelCm< -3?'Dip '+wheelCm+' cm':'Smooth wheel path'
+  const html=phase==='exit'&&frame<2.28?`<div class="burst">${entry.caption(frame)}</div>`:!on?distance>11||touch?'':`<aside>${name}　 /　 ♥ ${respect}<strong>${guidance}</strong></aside>`:
+  active?`<aside>${title} · ${depth} cm<span class="stock${stock<200?' low':''}"> ${stock} L mix</span><strong>${phase==='pour'&&!stock?(time>10?'Empty · Refill':'Empty · Tamp now'):help}</strong>${phase==='tamp'?'<div class="track"><i style="width:'+100*beat()+'%"></i></div>':''}</aside>
+  <div id="progress"><span style="width:${meter}%"></span>${phase==='clean'?'CLEAR':phase==='pour'?'LEVEL':'PACKED'}　${meter}%</div>
   <time style="color:${time<12?'#ff8357':'#ebff61'}">${Math.ceil(time)} s</time>
-  <article>WASD　Walk　 /　 Mouse or arrows　Aim　 /　 ${phase==='tamp'?'Tap':'Hold'} click or Space${phase!=='clean'?'　 /　 Q　'+(phase==='pour'?'Tamp':'Top up'):''}${phase==='tamp'?'　 /　 Enter　Finish':''}</article>${flash>0?'<em>'+message+'</em>':''}`:
-  phase==='report'?`<aside>${time<=0?'TIME UP':'ROAD TEST'}　 /　 ♥ ${respect} (${delta>=0?'+':''}${delta})<strong>${reason}</strong>Coverage ${score.coverage}%　 Flatness ${score.flatness}%<br>Compaction ${score.compaction}%　 Time left ${score.time} s</aside><article>ENTER　Back to truck</article>`:
-  `<aside>RUE DU MARCHÉ<strong>${phase==='exit'?'Clear the street before the bus arrives':phase==='return'?'Back to the truck':'Road test　 /　 Clémentine'}</strong></aside>`
+  <article>WASD　Walk　 /　 Mouse or arrows　Aim　 /　 ${phase==='tamp'?'Tap':'Hold'} click or Space${phase!=='clean'?'　 /　 Q　'+(phase==='pour'?'Tamp　 /　 X　Skim':'Top up'):''}${phase==='tamp'?'　 /　 Enter　Finish':''}</article>${flash>0?'<em>'+message+'</em>':''}`:
+  phase==='report'?`<aside>${medal}　 /　 ♥ ${respect} (${delta>=0?'+':''}${delta})<strong>${reason}</strong>Coverage ${score.coverage}%　 Flatness ${score.flatness}%<br>Compaction ${score.compaction}%　 Time left ${score.time} s<br>${result}　 ·　 Best streak ×${best}<br>Recovered ${Math.round(skimmed*.8)} L</aside><article>ENTER　Next job　 /　 R　Retry</article>`:
+  `<aside>${name}<strong>${phase==='exit'?`${depth} cm deep · ~${Math.ceil(field.required)} L of mix`:phase==='return'?'Back to the truck':'Road test　 /　 Clémentine'}</strong></aside>${phase==='ride'&&flash>0?'<em>'+message+'</em>':''}`
   if(lastUI!==html){ui.innerHTML=html;lastUI=html}
  }
- if(new URLSearchParams(location.search).has('check'))Object.assign(window,{job:{field,Ride,state:()=>({phase,time,rest,dirty,aim:aim.toArray(),ready:reach(),score,delta,respect,beat:beat(),y:ride.y,roll:ride.roll,pitch:ride.pitch})}})
- return {key,tick,draw,locked,blur:clearKeys,ready:()=>rest>.32,phase:()=>phase}
+ if(new URLSearchParams(location.search).has('check'))Object.assign(window,{job:{get field(){return field},fields,Ride,debrisPoint:()=>{const d=debris.find(d=>d.progress<1);if(!d)return null;const p=d.mesh.getWorldPosition(new V()).project(cam);return [(1+p.x)*innerWidth/2,(1-p.y)*innerHeight/2]},state:()=>({index,turn:route.turn,phase,time,rest,dirty,chain,best,medal,wheelPeak,aim:aim.toArray(),ready:reach(),score,delta,respect:route.respect,beat:beat(),y:ride.y,roll:ride.roll,pitch:ride.pitch})}})
+ return {key,tick,draw,locked,bay:bay.position,turn:()=>route.turn,
+  shortcut:()=>{scripted=true},
+  modifyRespect:(delta:number)=>{route.respect=clamp(route.respect+delta,0,100);save()},
+  height:(x:number,z:number)=>{
+   const i=sites.findIndex(p=>Math.abs(x-p.x)<1.6&&Math.abs(z-p.z)<1.6)
+   return i<0?0:fields[i].sample(x-sites[i].x,z-sites[i].z)
+  },
+  target:()=>({name:sites[index].name,litres:Math.ceil(field.required),depth:Math.round(field.maxDepth*100)}),
+  blur:clearKeys,ready:()=>rest>.32,phase:()=>phase}
 }

@@ -1,3 +1,6 @@
+import {patrol} from './patrol'
+import {createCampaign} from './campaign'
+import {Supplies,tank,capacity} from './supplies'
 import {installMontreal} from './montreal'
 import {installRepair} from './repair/job'
 import {populate,district,edges,jumps} from './district'
@@ -85,6 +88,7 @@ for(const item of data.boxes){
 const lights=district(scene,(p,size,q)=>{road.add(solid(p,size,q).handle)})
 el('load').firstElementChild!.textContent='OPENING SHOPS…'
 const population=await populate(scene)
+const pursuit=patrol(scene,population.patrolCar)
 const street=dress(scene,(p,size)=>{road.add(solid(p,size).handle)})
 const openingBlock=installMontreal(scene)
 street.season(false)
@@ -192,6 +196,7 @@ const zero=new V(),grips=[1,1,1,1],travel=[0,0,0,0]
 let steer=0,spin=0,boost=0,cool=0,air=0,crash=0,speed=0,slip=0,drift=0,contact=0,ice=0,snow=0
 let maxAir=0,boosted=false,landed=false,peakSlip=0,hits=0
 function reset(x=-104,z=-6,yaw=-Math.PI/2,v=0){
+ if(pursuit.active())pursuit.stop()
  chassis.setTranslation(at(x,z,.07),true);chassis.setRotation(new Q().setFromAxisAngle(up,yaw),true)
  sync();chassis.setLinvel(front.clone().multiplyScalar(v),true);chassis.setAngvel(zero,true)
  steer=spin=boost=cool=air=crash=speed=slip=drift=contact=ice=snow=maxAir=peakSlip=hits=0;boosted=landed=false
@@ -202,7 +207,7 @@ function reset(x=-104,z=-6,yaw=-Math.PI/2,v=0){
 function sync(){player.position.copy(chassis.translation());player.quaternion.copy(chassis.rotation());frame()}
 const cameraDir=new V()
 async function runLane(i:number){
- if(busy)return
+ if(busy||service)return
  await season(true)
  if(i===4)reset(123,22,0,0)
  if(i===1)reset(22,94,-Math.PI/2,60/3.6)
@@ -210,27 +215,54 @@ async function runLane(i:number){
  if(i===3)reset(22,86,-Math.PI/2,60/3.6)
 }
 el('load').firstElementChild!.textContent='LOADING ROAD CREW…'
-const job=await installRepair({scene,cam,player,chassis,keys,tool,worker,load,
+const supplies=new Supplies()
+let service=0,nextBump=0
+function depot(){
+ if(job.locked()||busy||service)return
+ el('options').hidden=true;keys.clear()
+ reset(data.garage[0],-data.garage[2])
+ service=3
+}
+el('depot').onclick=depot
+window.addEventListener('pagehide',()=>supplies.save())
+document.addEventListener('visibilitychange',()=>{if(document.hidden)supplies.save()})
+const campaign=createCampaign()
+const interactive=!params.has('check')||params.has('story')
+let pendingPatrol=false
+const job=await installRepair({campaign,supplies,scene,cam,player,chassis,keys,tool,worker,load,
  getState:()=>({winter,busy,contact,cold:cold?.crew}),
  brake:()=>{armed=false;touch.clear();speed=steer=drift=boost=slip=0;cameraDir.copy(front)}})
+el('chase').onclick=()=>{
+ if(job.locked()||busy||service)return
+ el('options').hidden=true
+ reset();pursuit.start(player.position,front,winter);armed=automatic
+}
 el('park').onclick=()=>{
- if(job.locked()||busy)return
+ if(pursuit.active())return
+ if(job.locked()||busy||service)return
  el('options').hidden=true;keys.clear()
  if(job.ready())job.key(new KeyboardEvent('keydown',{code:'KeyE'}))
- else{reset(-85,-6);autoJob=true}
+ else{
+  const distance=Math.hypot(job.bay.x-player.position.x,job.bay.z-player.position.z)
+  const cost=distance*.02
+  if(cost>supplies.fuel){depot();return}
+  supplies.fuel-=cost;supplies.save()
+  reset(job.bay.x,-job.bay.z);job.shortcut();autoJob=true
+ }
 }
 window.onkeydown=e=>{
- if(!started)return
+ if(!started||service>0||campaign.paused())return
  if(!el('options').hidden){
   if(e.code==='Escape')el('options').hidden=true
   return
  }
+ if(pursuit.active()&&e.code==='KeyE')return
  if(job.key(e))return
  if(e.code==='Space')e.preventDefault()
  if(e.repeat)return
  keys.add(e.code)
  if(e.code==='KeyR'){powder?.reset();reset()}
- if(e.code==='KeyG')reset(data.garage[0],-data.garage[2],-Math.PI/2)
+ if(e.code==='KeyG')depot()
  if(e.code==='KeyT')void season(!winter)
  if(e.code==='KeyC')debug.visible=!debug.visible
  if(/^Digit[1234]$/.test(e.code))void runLane(+e.code.slice(-1))
@@ -238,7 +270,7 @@ window.onkeydown=e=>{
 window.onkeyup=e=>keys.delete(e.code)
 window.onblur=()=>{armed=false;keys.clear();job.blur()}
 document.addEventListener('visibilitychange',()=>{if(document.hidden){armed=false;keys.clear();job.blur()}})
-el('reset').onclick=()=>{if(job.locked())return;el('options').hidden=true;powder?.reset();reset()}
+el('reset').onclick=()=>{if(job.locked()||service)return;el('options').hidden=true;powder?.reset();reset()}
 el('season').onclick=()=>{el('options').hidden=true;if(!job.locked())void season(!winter)}
 function surface(pos:T.Vector3){
  if(winter)for(const a of data.winter)
@@ -248,21 +280,37 @@ function surface(pos:T.Vector3){
 function termDepth(last:number,next:number){return next>last?next:Math.max(next,last-dt*.68)}
 function tick(){
  clock+=dt;edgeDelay-=dt;jumpDelay-=dt;landTime-=dt
- sound(dt,job.locked(),speed,winter,drift>.43)
+ if(pendingPatrol&&!campaign.paused()){
+  pendingPatrol=false;pursuit.start(player.position,front,winter);armed=automatic
+ }
+ sound(dt,job.locked(),speed,winter,drift>.43,pursuit.active())
  if(autoJob&&job.ready()){autoJob=false;job.key(new KeyboardEvent('keydown',{code:'KeyE'}))}
- if(job.tick(dt)){if(winter)powder!.advance(dt);return}
+ const previous=job.turn()
+ if(job.tick(dt)){
+  if(winter)powder!.advance(dt)
+  if(previous!==job.turn()&&interactive){
+   pendingPatrol=job.turn()%2===0&&supplies.fuel>4
+   campaign.brief(job.turn())
+  }
+  return
+ }
  const v=vec(chassis.linvel()),ang=vec(chassis.angvel()),pos=player.position
  const forward=v.dot(front),side=v.dot(right)
  speed=Math.hypot(forward,side)
- const braking=held('Space')
+ if(service>0){
+  service=Math.max(0,service-dt)
+  if(!service){supplies.refill();sfx('pickup_start')}
+ }
+ const empty=supplies.fuel<=0
+ const braking=held('Space')||service>0
  revTime=touch.active('Space')&&forward<.65?revTime+dt:0
  const reversing=revTime>.31
  const turn=clamp(+held('KeyD','ArrowRight')-+held('KeyA','ArrowLeft')+touch.axis(),-1,1)
  const brake=braking&&!reversing,hand=held('ShiftLeft','ShiftRight')
- if(held('KeyB')&&manualReady&&cool<=0&&!braking){boost=1.45;cool=4;manualReady=false;boosted=true;sfx('boost')}
+ if(!empty&&held('KeyB')&&manualReady&&cool<=0&&!braking){boost=1.45;cool=4;manualReady=false;boosted=true;sfx('boost')}
  if(!held('KeyB'))manualReady=true
  const reverse=held('KeyS','ArrowDown')||reversing,gas=held('KeyW','ArrowUp')
- const blocked=autoJob||edgeDelay>0||busy
+ const blocked=empty||autoJob||edgeDelay>0||busy||service>0
  if(blocked||braking||reverse)armed=false
  else if(gas||Math.abs(turn)>.15)armed=automatic
  steer+=clamp(turn-steer,-dt*8,dt*8)
@@ -273,14 +321,14 @@ function tick(){
  drift+=clamp(demand-drift,-4*dt,4.6*dt)
  boost-=dt;cool-=dt;crash-=dt
  const pad=data.boost
- if(Math.abs(pos.x-pad.center[0])<pad.halfExtents[0]&&Math.abs(pos.z-pad.center[2])<pad.halfExtents[2]&&pos.y<1&&v.x>1&&cool<=0){
+ if(!empty&&Math.abs(pos.x-pad.center[0])<pad.halfExtents[0]&&Math.abs(pos.z-pad.center[2])<pad.halfExtents[2]&&pos.y<1&&v.x>1&&cool<=0){
   boost=1.36;cool=2;boosted=true;sfx("boost")
  }
  for(const j of jumps){
   const dx=pos.x-j.x,dz=pos.z-j.z,along=dx*j.dx+dz*j.dz,across=Math.abs(dx*j.dz-dz*j.dx)
   const approach=v.x*j.dx+v.z*j.dz
   if(across>j.width*.5||approach<3)continue
-  if(along> -11&&along< -2&&cool<=0&&pos.y<1){boost=.68;cool=2.3;boosted=true;sfx('boost')}
+  if(!empty&&along> -11&&along< -2&&cool<=0&&pos.y<1){boost=.68;cool=2.3;boosted=true;sfx('boost')}
   if(along>j.len-2&&along<j.len+2&&jumpDelay<=0&&pos.y>j.rise-1.9&&pos.y<j.rise+1){
    jumpDelay=1.9
    const kick=clamp(approach*.29,9.2,13.6)
@@ -288,7 +336,8 @@ function tick(){
    chassis.setAngvel(new V(0,ang.y*.12,0),true)
   }
  }
- if(brake||hand||pedal<0)boost=0
+ if(brake||hand||pedal<0||empty||Math.abs(steer)>.77&&contact>=2&&speed>24)boost=0
+ if(!service&&!autoJob)supplies.drive(dt,speed,pedal,boost>0)
  const stop=brake||hand&&!drifting||forward*pedal<-.45
  const decel=brake?26:hand?9:20
  const drive=stop?-clamp(forward*12,-decel,decel):
@@ -305,12 +354,14 @@ function tick(){
   if(!hit||hit.normal.y<.45)continue
   contact++
   const p=vec(ray.pointAt(hit.timeOfImpact)),n=vec(hit.normal)
+  const uneven=p.y<.2?job.height(p.x,p.z):0
+  if(Math.abs(uneven)>.085&&speed>4&&clock>nextBump){sfx('pothole_hit');nextBump=clock+.52}
   const base=surface(p)
   if(base===.19)ice++;if(base===.54)snow++
   const pack=winter&&p.y<.23?powder!.sample(p,right,v,i,i>=2&&!proxy,speed):undefined
   const g=Math.min(base,pack?.grip??1)
   grips[i]+=(g-grips[i])*(1-Math.exp(-dt/.105));sum+=grips[i]
-  const u=v.clone().add(ang.clone().cross(p.clone().sub(vec(chassis.worldCom())))),compression=radius+.3-hit.timeOfImpact
+  const u=v.clone().add(ang.clone().cross(p.clone().sub(vec(chassis.worldCom())))),compression=radius+.3-hit.timeOfImpact+clamp(uneven,-.19,.23)
   travel[i]=Math.min(.3,compression)
   const load=clamp(9.81+155*compression-20*u.dot(n),0,58)
   const tangent=front.clone().applyAxisAngle(up,i<2?-a:0).projectOnPlane(n).normalize()
@@ -369,18 +420,48 @@ function tick(){
   })
  }
  sync()
+ const chased=pursuit.active()
+ if(pursuit.advance(dt,player.position)){
+  job.modifyRespect(-3);depot()
+ }else if(chased&&!pursuit.active()&&pursuit.state().notice)job.modifyRespect(2)
  cameraDir.lerp(front,1-Math.exp(-dt*9)).normalize()
  if(player.position.y< -6||edges.some(([x,z,dx,dz])=>(x-player.position.x)*dx+(z-player.position.z)*dz< -1))reset()
 }
 const debug=new T.LineSegments(new T.BufferGeometry(),new T.LineBasicMaterial({color:0x00ff9a,depthTest:false,transparent:true,opacity:.55}))
 debug.visible=false;debug.renderOrder=100;scene.add(debug)
+function drawSupplies(){
+ const target=job.target()
+ const distance=Math.round(Math.hypot(job.bay.x-player.position.x,job.bay.z-player.position.z))
+ const low=supplies.asphalt<target.litres
+ const far=distance*.02>supplies.fuel
+ const fuel=Math.ceil(supplies.fuel),mix=Math.ceil(supplies.asphalt)
+ const meter=(id:string,amount:number,max:number,warning:boolean)=>{
+  const node=el(id)
+  const value=amount+' L'
+  if(node.textContent!==value){
+   node.textContent=value;node.style.setProperty('--level',amount/max*100+'%')
+  }
+  node.classList.toggle('low',warning)
+ }
+ meter('fuel',fuel,tank,fuel<=12)
+ meter('mix',mix,capacity,low)
+ el('depot').textContent=service?'Loading…':'Depot'
+ const dx=job.bay.x-player.position.x,dz=job.bay.z-player.position.z
+ const turn=Math.atan2(dx*right.x+dz*right.z,dx*front.x+dz*front.z)
+ const arrow=['↑','↗','→','↘','↓','↙','←','↖'][(Math.round(turn*4/Math.PI)+8)%8]
+ el('order').textContent=(distance<3?'P':arrow)+' '+target.name+' · '+distance+' m · '+target.litres+' L'
+ el('order').classList.toggle('low',low)
+ el('park').toggleAttribute('disabled',pursuit.active())
+ el('park').textContent=pursuit.active()?'Escape!':job.ready()?'Start job':far?'Refuel':'Repair'
+ if(service)el('event').textContent='DEPOT  •  '+Math.ceil(service)+' s'
+ else if(!fuel)el('event').textContent='EMPTY  •  Tap Depot'
+}
 function draw(){
  lights(clock);population.update(clock,player.position,job.locked())
  const aimFov=(cam.aspect<.8?71:57)+(job.locked()?0:clamp(speed*.18,0,6)+(boost>0?3:0))
- cam.fov=T.MathUtils.lerp(cam.fov,aimFov,.14);cam.updateProjectionMatrix()
+ cam.fov=job.locked()?aimFov:T.MathUtils.lerp(cam.fov,aimFov,.14);cam.updateProjectionMatrix()
  el('brake').textContent=revTime>.3?'REV':speed<.7?'BACK':'BRAKE'
  el('turbo').textContent=cool>0?cool.toFixed(1)+' s':'BOOST'
- el('park').textContent=job.ready()?'Start job':'Repair'
  if(winter)powder!.flush()
  current.hubs.forEach((h,i)=>{
   h.position.y=current.local[i].y+travel[i]
@@ -412,7 +493,10 @@ function draw(){
  el('speed').textContent=Math.round(speed*3.6)+' km/h'
  el('read').textContent=ice?'ICE  '+ice+'/4':snow?'SNOW  '+snow+'/4':depth>.035?'POWDER  '+Math.round(depth*100)+' cm':'MONTRÉAL  /  DRY'
  if(!busy)el('event').textContent=edgeDelay>0?'DÉTOUR !':landTime>0?Math.round(landDistance)+' m  •  LANDED':crash>0?'KRAK!':air>.1?'AIR !':boost>0?'BOOST !':drift>.35?'DRIFT  '+Math.round(Math.abs(slip)*57.3)+'°':ice&&Math.abs(slip)>.13?'SLIP !':''
+ if(!job.locked())drawSupplies()
  job.draw()
+ pursuit.draw()
+ if(!job.locked())pursuit.camera(cam,player.position,front,right)
  street.follow(player.position,cam.position)
  look.render(cam)
 }
@@ -430,19 +514,20 @@ else{
   document.body.classList.remove('starting')
   cam.clearViewOffset();resize()
   try{enableAudio(on)}catch(e){console.warn('Audio unavailable',e)}
+  if(interactive)campaign.start(job.turn())
   draw();stamp=performance.now()
   if(!params.has('check'))requestAnimationFrame(animate)
  })
 }
 function animate(now:number){
- if(!el('options').hidden||document.hidden){stamp=now;requestAnimationFrame(animate);return}
+ if(campaign.paused()||!el('options').hidden||document.hidden){stamp=now;requestAnimationFrame(animate);return}
  acc+=Math.min(.12,(now-stamp)/1000);stamp=now
- while(acc>=dt){tick();acc-=dt}
+ while(acc>=dt&&!campaign.paused()){tick();acc-=dt}
  draw();requestAnimationFrame(animate)
 }
-if(params.has('check'))Object.assign(window,{drive:{audioStats,counts:()=>instanceCounts(scene,cam),audits,reset,season,runLane,step(n:number,render=true){
+if(params.has('check'))Object.assign(window,{drive:{supplies,campaign,pursuit,audioStats,counts:()=>instanceCounts(scene,cam),audits,reset,season,runLane,step(n:number,render=true){
  for(let i=0;i<n;i++)tick()
  if(render)draw()
  const tail=current.model.getObjectByName('Tailgate')!.getWorldPosition(new V())
- return {pos:player.position.toArray(),nose:player.position.clone().sub(tail).setY(0).normalize().toArray(),view:cam.getWorldDirection(new V()).setY(0).normalize().toArray(),right:new V().setFromMatrixColumn(cam.matrixWorld,0).toArray(),...population.stats(),armed,drift,peak,edgeDelay,speed,slip,ice,snow,contact,air,maxAir,boosted,landed,peakSlip,hits,winter,depth,debug:debug.visible}
+ return {pos:player.position.toArray(),nose:player.position.clone().sub(tail).setY(0).normalize().toArray(),view:cam.getWorldDirection(new V()).setY(0).normalize().toArray(),right:new V().setFromMatrixColumn(cam.matrixWorld,0).toArray(),...population.stats(),service,fuel:supplies.fuel,mix:supplies.asphalt,armed,drift,peak,edgeDelay,speed,slip,ice,snow,contact,air,maxAir,boosted,landed,peakSlip,hits,winter,depth,debug:debug.visible}
 }}})

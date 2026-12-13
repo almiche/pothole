@@ -1,16 +1,28 @@
+import {tilt} from './tilt'
 export function controls(powder:()=>void){
  const buttons=document.querySelectorAll<HTMLButtonElement>('[data-pad]')
  const down=new Map<number,string>()
  const wheel=document.getElementById('steer')!
- let axis=0,id=-1
+ let axis=0,id=-1,origin=0
+ const motion=tilt(value=>{
+  if(id>=0)return
+  axis=value;wheel.style.setProperty('--turn',String(axis))
+ })
  function steer(e:PointerEvent){
   if(id!==e.pointerId)return
   const r=wheel.getBoundingClientRect()
-  axis=Math.min(1,Math.max(-1,(e.clientX-r.x-r.width*.5)/(r.width*.38)))
+  axis=Math.min(1,Math.max(-1,(e.clientX-origin)/(r.width*.34)))
   if(Math.abs(axis)<.1)axis=0
   wheel.style.setProperty('--turn',String(axis))
  }
- wheel.onpointerdown=e=>{e.preventDefault();id=e.pointerId;wheel.setPointerCapture(id);steer(e)}
+ wheel.onpointerdown=e=>{
+  if(id>=0)return
+  e.preventDefault();motion.stop();id=e.pointerId;wheel.setPointerCapture(id)
+  const box=wheel.getBoundingClientRect(),center=box.x+box.width*.5
+  // Start a relative drag on the thumb pad. Tap either arrow for instant steering.
+  origin=Math.abs(e.clientX-center)<box.width*.21?e.clientX:center
+  steer(e)
+ }
  wheel.onpointermove=steer
  const center=()=>{id=-1;axis=0;wheel.style.setProperty('--turn','0')}
  wheel.onlostpointercapture=wheel.onpointerup=wheel.onpointercancel=e=>{if(e.pointerId===id)center()}

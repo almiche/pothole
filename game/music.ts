@@ -28,7 +28,7 @@ function levels(){
  const loaded=loops.has(last)
  for(const [id,{src,vol}] of loops){
   if(id==='dually_idle')src.playbackRate.setTargetAtTime(1+Math.min(1.45,speedNow/33),ctx.currentTime,.09)
-  const level=id===last?(id==='fast_mix'?.48:.57):id===street?.21:id==='dually_idle'&&!atWork?.16:0
+  const level=id===last?(id==='fast_mix'?.48:.57):id==='siren_sedan'&&pursued?.25:id===street?.21:id==='dually_idle'&&!atWork?.16:0
   if(!loaded&&id.endsWith('_mix'))continue
   vol.gain.setTargetAtTime(level,ctx.currentTime,.12)
  }
@@ -86,12 +86,14 @@ export function audioStats(){
  const pcm=new Float32Array(2048);analyser?.getFloatTimeDomainData(pcm)
  return {state:ctx?.state,enabled,last,gain:loops.get(last)?.vol.gain.value,rms:Math.sqrt(pcm.reduce((a,v)=>a+v*v,0)/pcm.length)}
 }
-let counter=0
-export function sound(dt:number,working:boolean,speed:number,winter:boolean,sliding=false){
+let counter=0,pursued=false
+export function sound(dt:number,working:boolean,speed:number,winter:boolean,sliding=false,chasing=false){
  counter+=dt;if(counter<.07)return
  counter=0;speedNow=speed;cold=winter;atWork=working
  if(!enabled||!ctx)return
- last=working?'work_mix':(speed>(last==='fast_mix'?32:38)?'fast_mix':'roam_mix')
+ pursued=chasing
+ if(pursued)void loop('siren_sedan')
+ last=working?'work_mix':(chasing||speed>(last==='fast_mix'?32:38)?'fast_mix':'roam_mix')
  void loop(last);void loop(cold?'winter_block':'summer_block')
  if(sliding&&!quiet)sfx('skid')
  quiet=sliding;levels()

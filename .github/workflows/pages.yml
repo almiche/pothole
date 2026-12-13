@@ -30,6 +30,11 @@ jobs:
           cache-dependency-path: game/package-lock.json
       - run: npm ci
         working-directory: game
+      - name: Check procedural repairs and steering
+        working-directory: game
+        run: |
+          node --experimental-transform-types geometry.mjs
+          node controls.test.mjs
       - run: npm run build
         working-directory: game
       - uses: actions/configure-pages@v5
