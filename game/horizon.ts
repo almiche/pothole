@@ -16,14 +16,17 @@ export function horizon(){
   if(Math.abs(i)<=4&&Math.abs(j)<=4||z>220&&z<403||
      Math.abs(x-351)<69&&Math.abs(z+91)<117||z>134&&x>-210&&x<238||
      Math.abs(x+67)<174&&Math.abs(z+337)<86)continue
-  box(x,-.32,z,54,.86,42,j%6===0&&i%3===0?0x488173:0x89919a)
+  const park=Math.sin(i*197+j*163)> .83
+  box(x,-.32,z,54,.86,42,park?0x488173:0x89919a)
+  const density=.5+.45*Math.cos(.37*x-.77*z)
   for(let k=0;k<6;k++){
    const seed=Math.abs(Math.sin(i*41+j*67+k*99))
-   const h=5+(5+23*seed)*seed
+   const h=park?2+seed*2:5+(6+37*density*seed)*seed
    const X=x+(k%3-1)*16,Z=z+(k<3?9:-9)
-   const tone=hues[Math.floor(seed*5.999)]
-   box(X,h/2,Z,14,h,15,tone)
-   box(X,h,Z,14.3,.45,15.3,0xadb5b9)
+   const tone=park?0x487461:hues[Math.floor(seed*5.999)]
+   const w=10+5*density,d=11+6*(1-seed)
+   box(X,h/2,Z,w,h,d,tone)
+   if(!park)box(X,h,Z,w+.3,.45,d+.3,seed>.66?0x627484:0xadb5b9)
   }
  }
  for(const x of [-330,30,257]){

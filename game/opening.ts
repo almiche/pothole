@@ -74,16 +74,17 @@ export function opening(scene:T.Scene,set:T.Group,truck:T.Group){
    chip.rotation.set(i,t*11,t*7)
   })
   const orbit=fade(t,1.56,4.9),lift=fade(t,4.1,8.98),rise=lift*lift
-  if(fog)fog.density=lerp(density,.00145,lift)
   const portrait=Math.max(0,1-cam.aspect)
-  const aim=new V(x+lerp(2.41,.49,orbit),lerp(.37,1.04,orbit),.94*(1-orbit))
+  const narrow=fade(portrait,0,.55)
+  if(fog)fog.density=lerp(density,.00131-.00029*narrow,lift)
+  const aim=new V(x+lerp(2.41-.275*narrow,.27,orbit),lerp(.37,1.04,orbit),.94*(1-orbit))
   const theta=lerp(.17,1.49,orbit)
-  const distance=lerp(1.87+portrait*1.43,9.7+portrait*4,orbit)
+  const distance=lerp(1.87+portrait*1.74,9.7+portrait*4,orbit)
   const eye=aim.clone().add(new V(Math.sin(theta)*distance,.35+orbit*1.36,Math.cos(theta)*distance))
-  aim.lerp(new V(48,22,-43).sub(set.position),lift)
-  eye.lerp(new V(484+portrait*244,293+portrait*265,90).sub(set.position),rise)
+  aim.lerp(new V(48+42*narrow,22,-43).sub(set.position),lift)
+  eye.lerp(new V(484+portrait*308,293+portrait*352,90-135*narrow).sub(set.position),rise)
   eye.y+=Math.sin(lift*Math.PI)*17
-  cam.near=lerp(.045,.85,lift);cam.far=1200;cam.fov=42+orbit*8+portrait*23
+  cam.near=lerp(.045,.85,lift);cam.far=1530;cam.fov=42+orbit*8+portrait*23+rise*6*narrow
   cam.position.copy(eye).add(set.position);cam.lookAt(aim.add(set.position))
   if(!reduced)cam.rotateZ(.036*Math.sin(orbit*Math.PI)+front*.28-.041*Math.sin(lift*Math.PI))
   cam.updateProjectionMatrix();cam.updateMatrixWorld()
