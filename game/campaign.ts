@@ -140,7 +140,7 @@ export function createCampaign(){
  revisit.onclick=()=>brief(current)
  root.querySelectorAll('button').forEach(b=>b.onclick=close)
  window.addEventListener('keydown',e=>{
-  if(document.querySelector("#workshop[open]")||document.body.classList.contains("cinema")||revisit.hidden||e.metaKey||e.ctrlKey||e.altKey)return
+  if(document.querySelector("#workshop[open],#roadsideOffer[open]")||document.body.classList.contains("cinema")||revisit.hidden||e.metaKey||e.ctrlKey||e.altKey)return
   if(modal.open){
    e.stopImmediatePropagation()
    if(['Escape','Enter','Space','KeyI'].includes(e.code)){

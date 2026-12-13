@@ -50,7 +50,31 @@ export function roadside(scene:T.Scene,driver:Cast){
  notice.id='incident';notice.hidden=true
  notice.innerHTML='<span>➤</span><div><strong></strong><small></small></div>'
  document.body.append(notice)
+ const prompt=document.createElement('dialog')
+ prompt.id='roadsideOffer'
+ prompt.setAttribute('aria-labelledby','offerTitle')
+ prompt.setAttribute('aria-describedby','offerLine offerGoal')
+ prompt.innerHTML=`<div id="offerGoal"></div><h2 id="offerTitle"></h2>
+  <div lang="fr-CA" id="offerLine"></div>
+  <footer><button autofocus id="fixHere">Start repair</button><button id="driveOn">Keep driving</button></footer>`
+ document.body.append(prompt)
+ const start=prompt.querySelector<HTMLButtonElement>('#fixHere')!
+ const skip=prompt.querySelector<HTMLButtonElement>('#driveOn')!
+ skip.onclick=()=>prompt.close()
  let near:typeof tickets[number]|undefined
+ let offered=0
+ function offer(p:T.Vector3){
+  if(!near||offered===near.serial||prompt.open||p.y>1.25)return false
+  const beacon=near.marker.position
+  if(Math.hypot(p.x-near.x-beacon.x,p.z-near.z-beacon.z)>8)return false
+  offered=near.serial
+  const {name,line,title,goal}=describe(near)
+  prompt.querySelector('#offerGoal')!.textContent='SOS  /  '+title+'  ·  '+goal
+  prompt.querySelector('#offerTitle')!.textContent='Help '+name+' fix this pothole?'
+  prompt.querySelector('#offerLine')!.textContent='“'+line+'”'
+  prompt.showModal()
+  return true
+ }
  function describe(t:typeof tickets[number]){
   const [name,line,stat,min,title]=calls[t.call]
   return {name,line,stat,min,title,goal:stat==='time'?min+'s left':stat+' ≥ '+min+'%'}
@@ -76,6 +100,7 @@ export function roadside(scene:T.Scene,driver:Cast){
    }
    if(dist<best){best=dist;near=t}
   }
+  if(!near)offered=0
  }
  function draw(p:T.Vector3,front:T.Vector3,right:T.Vector3,time:number,hidden:boolean,rush:boolean){
   const latest=near||tickets.filter(t=>!t.renew).sort((a,b)=>b.serial-a.serial)[0]
@@ -93,7 +118,7 @@ export function roadside(scene:T.Scene,driver:Cast){
   notice.disabled=!near
   const {name,line,goal,title}=describe(latest)
   notice.querySelector('strong')!.textContent=near?name+' · '+line:(rush?'RUSH HOUR':'SOS')+' · '+name+' · '+Math.round(path?.distance??dir.length())+' m'
-  notice.querySelector('small')!.textContent=near?'Help [E] · '+goal:title
+  notice.querySelector('small')!.textContent=near?'Start repair · '+goal:title
  }
- return {root,tickets,update,draw,notice,near:()=>near,describe}
+ return {root,tickets,update,draw,notice,near:()=>near,describe,offer,prompt,start}
 }

@@ -263,6 +263,7 @@ el('garage').onclick=()=>{
 const job=await installRepair({cone:coneModel,garage,driver:population.driver,campaign,supplies,scene,cam,player,chassis,keys,tool,worker,load,
  getState:()=>({winter,busy,contact,cold:cold?.crew}),
  brake:()=>{armed=false;touch.clear();speed=steer=drift=boost=slip=0;cameraDir.copy(front)}})
+const {prompt:repairOffer,start:fixHere}=job.sos
 const cinema=createCinema(scene,job.cast,()=>current.model,[player,shade,cyclists.root,pursuit.root,story.root,job.sos.root,job.site,job.bayMesh,...props.map(p=>p.obj)],i=>campaign.card(i).title)
 function film(replay=false,opening=false){
  keys.clear();touch.clear();el('options').hidden=true
@@ -289,15 +290,22 @@ el('chase').onclick=()=>{
 }
 function help(){
  if(!job.sos.near()||job.locked()||service||busy||pursuit.active()||autoJob||cinema.active()||!started)return
+ if(repairOffer.open)repairOffer.close()
+ keys.clear();el('options').hidden=true
  job.acceptHelp()
  reset(job.bay.x,-job.bay.z)
  job.shortcut();autoJob=true
 }
-job.sos.notice.onclick=help
+job.sos.notice.onclick=fixHere.onclick=help
+repairOffer.onkeydown=e=>{
+ e.stopPropagation()
+ if(e.code==='KeyE'){e.preventDefault();if(!e.repeat)help()}
+}
 el('park').onclick=()=>{
  if(pursuit.active())return
  if(job.locked()||busy||service||pursuit.active())return
  el('options').hidden=true;keys.clear()
+ if(job.sos.near()&&!autoJob){help();return}
  if(job.ready())job.key(new KeyboardEvent('keydown',{code:'KeyE'}))
  else{
   const distance=Math.hypot(job.bay.x-player.position.x,job.bay.z-player.position.z)
@@ -542,7 +550,7 @@ function drawSupplies(){
  el('order').textContent=(distance<3?'P':arrow)+' '+target.name+' · '+distance+' m · '+target.litres+' L'
  el('order').classList.toggle('low',low)
  for(const id of ['park','reset','garage','depot','chase','powder'])el(id).toggleAttribute('disabled',pursuit.active())
- el('park').textContent=pursuit.active()?'Escape!':job.ready()?'Start job':far?'Refuel':'Repair'
+ el('park').textContent=pursuit.active()?'Escape!':job.sos.near()&&!autoJob?'Fix here':job.ready()?'Start job':far?'Refuel':'Repair'
  if(service)el('event').textContent='DEPOT  •  '+Math.ceil(service)+' s'
  else if(!fuel)el('event').textContent='EMPTY  •  Tap Depot'
 }
@@ -590,7 +598,11 @@ function draw(){
  el('speed').textContent=Math.round(speed*3.6)+' km/h'
  el('read').textContent=ice?'ICE  '+ice+'/4':snow?'SNOW  '+snow+'/4':depth>.035?'POWDER  '+Math.round(depth*100)+' cm':'MONTRÉAL  /  DRY'
  if(!busy)el('event').textContent=edgeDelay>0?'DÉTOUR !':landTime>0?Math.round(landDistance)+' m  •  LANDED':crash>0?'KRAK!':air>.1?'AIR !':boost>0?'BOOST !':drift>.35?'DRIFT  '+Math.round(Math.abs(slip)*57.3)+'°':ice&&Math.abs(slip)>.13?'SLIP !':''
- job.sos.draw(player.position,front,right,clock,!started||job.locked()||autoJob||service>0||pursuit.active(),population.rush())
+ const hideSOS=!started||job.locked()||autoJob||service>0||busy||pursuit.active()||pendingPatrol
+ job.sos.draw(player.position,front,right,clock,hideSOS,population.rush())
+ if(!hideSOS&&el('options').hidden&&!garage.paused()&&!campaign.paused()&&job.sos.offer(player.position)){
+  keys.clear();touch.clear();acc=0
+ }
  if(!job.locked())drawSupplies()
  job.draw()
  pursuit.draw()
@@ -605,7 +617,7 @@ reset();world.step();population.traffic(0,0,player.position,zero,front);if(param
 el('load').remove()
 let stamp=performance.now(),acc=0
 redrawAfterResize=()=>{
- if(!started||params.has('check')||!el('options').hidden)draw()
+ if(!started||params.has('check')||repairOffer.open||!el('options').hidden)draw()
 }
 if(started)document.body.classList.remove('starting')
 else{
@@ -620,7 +632,7 @@ else{
  })
 }
 function animate(now:number){
- if(campaign.paused()||garage.paused()||!el('options').hidden||document.hidden){stamp=now;requestAnimationFrame(animate);return}
+ if(repairOffer.open||campaign.paused()||garage.paused()||!el('options').hidden||document.hidden){stamp=now;requestAnimationFrame(animate);return}
  const elapsed=Math.max(0,(now-stamp)/1000);stamp=now
  if(cinema.active())cinema.advance(Math.min(.25,elapsed))
  else{
@@ -634,7 +646,7 @@ if(params.has('check'))Object.assign(window,{drive:{inspect(eye:number[],aim:num
  c.position.set(...eye as [number,number,number]);c.lookAt(new V(...aim))
  street.follow(player.position,c.position);look.render(c)
 },cyclists:cyclists.states,vehicles:population.vehicles,garage,story,tickets:job.sos.tickets,cinema,supplies,campaign,pursuit,audioStats,counts:()=>instanceCounts(scene,cam),audits,reset,season,runLane,step(n:number,render=true){
- for(let i=0;i<n;i++){if(cinema.active())cinema.advance(dt);else if(!campaign.paused()&&!garage.paused())tick()}
+ for(let i=0;i<n;i++){if(cinema.active())cinema.advance(dt);else if(!repairOffer.open&&!campaign.paused()&&!garage.paused())tick()}
  if(render)draw()
  const tail=current.model.getObjectByName('Tailgate')!.getWorldPosition(new V())
  return {pos:player.position.toArray(),nose:player.position.clone().sub(tail).setY(0).normalize().toArray(),view:cam.getWorldDirection(new V()).setY(0).normalize().toArray(),right:new V().setFromMatrixColumn(cam.matrixWorld,0).toArray(),...population.stats(),roll:Math.asin(new V(1,0,0).applyQuaternion(player.quaternion).y),service,fuel:supplies.fuel,mix:supplies.asphalt,armed,drift,peak,edgeDelay,speed,slip,ice,snow,contact,air,maxAir,boosted,landed,peakSlip,hits,winter,depth,debug:debug.visible}
