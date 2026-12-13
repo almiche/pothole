@@ -1,3 +1,6 @@
+import {panels} from './panels'
+import type {createGarage} from '../garage'
+import {roadside} from './roadside'
 import {arrival} from './arrival'
 import type {createCampaign} from '../campaign'
 import * as T from 'three'
@@ -7,10 +10,10 @@ import {Patch,Ride,sites,roadCutouts} from './surface'
 import './job.css'
 import {sfx,effectsContext} from '../music'
 const V=T.Vector3,{clamp,smoothstep}=T.MathUtils
-type Host={campaign:ReturnType<typeof createCampaign>,supplies:Supplies,scene:T.Scene,cam:T.PerspectiveCamera,player:T.Group,chassis:R.RigidBody,keys:Set<string>,worker:T.Group,tool:T.Group,
+type Host={cone:T.Group,garage:ReturnType<typeof createGarage>,driver:Parameters<typeof roadside>[1],campaign:ReturnType<typeof createCampaign>,supplies:Supplies,scene:T.Scene,cam:T.PerspectiveCamera,player:T.Group,chassis:R.RigidBody,keys:Set<string>,worker:T.Group,tool:T.Group,
  load:(name:string)=>Promise<T.Group>,getState:()=>{winter:boolean,busy:boolean,contact:number,cold?:T.Group},brake:()=>void}
 type Phase='drive'|'exit'|'clean'|'pour'|'tamp'|'clear'|'ride'|'report'|'return'
-export async function installRepair({campaign,supplies,scene,cam,player,chassis,keys,worker,tool,load,getState,brake}:Host){
+export async function installRepair({cone,garage,driver,campaign,supplies,scene,cam,player,chassis,keys,worker,tool,load,getState,brake}:Host){
  const kit=await load('sculpt')
  for(const o of kit.children){
   if(!(o instanceof T.Mesh))continue
@@ -33,7 +36,7 @@ export async function installRepair({campaign,supplies,scene,cam,player,chassis,
  frost.position.y=.226;winterCar.getObjectByName('Body')!.add(frost)
  const shops=collect('Shops','Trees','Leaves','Eaves')
  const storage='pothole.route.v2'
- type Result={data:number[][],score:ReturnType<Patch['score']>}
+ type Result={paid?:number,data:number[][],score:ReturnType<Patch['score']>}
  type Route={base:number,turn:number,respect:number,results:(Result|null)[]}
  const route:Route={base:Math.floor(Math.random()*4294967296),turn:0,respect:50,results:sites.map(()=>null)}
  try{
@@ -48,7 +51,7 @@ export async function installRepair({campaign,supplies,scene,cam,player,chassis,
  }
  let index=route.turn%sites.length
  const seed=(turn:number)=>(route.base+Math.imul(turn,0x9e3779b9))>>>0
- const kind=(turn:number)=>(turn+Math.floor(turn/sites.length))%4
+ const kind=(turn:number)=>turn%14===11?4:(turn+Math.floor(turn/sites.length))%4
  const fields=sites.map(({x,z},i)=>{
   const turn=route.turn-index+i-(i>index&&route.turn>=sites.length?sites.length:0)
   const patch=new Patch(seed(turn),kind(turn))
@@ -62,20 +65,25 @@ export async function installRepair({campaign,supplies,scene,cam,player,chassis,
  const keyLight=new T.PointLight(0xffcd89,43,13,2),trimLight=new T.PointLight(0xffecdc,23,11,2)
  keyLight.position.set(2.6,4,-2.2);trimLight.position.set(-1,3,3.4)
  scene.add(site,bay);site.add(keyLight,trimLight)
- const entry=arrival(site,player)
+ const entry=arrival(site,player,cone),comic=panels()
  const impact=new T.Mesh(new T.RingGeometry(.95,1,72),new T.MeshBasicMaterial({transparent:true,depthTest:false,color:0xeaff50}))
  impact.renderOrder=10;impact.rotation.x=-Math.PI/2;site.add(impact)
- const cuts=roadCutouts(fields)
+ const sos=roadside(scene,driver)
+ let ticket:typeof sos.tickets[number]|undefined
+ let verdict='',reward=0,sidePaid=0,sideDone=false
+ const cuts=roadCutouts([...fields,...sos.tickets.map(t=>t.patch)])
  cuts.cut(scene)
  function locate(){
-  const {x,z}=sites[index]
-  field=fields[index]
+  const {x,z}=ticket||sites[index]
+  field=ticket?.patch||fields[index]
   site.position.set(x,0,z)
   bay.position.set(x-9,.081,z+2.4)
  }
  locate();save()
  function dispatch(){
-  if(!retry){
+  if(ticket&&!retry){
+   sideDone=true;ticket.renew=35;ticket=undefined;locate()
+  }else if(!retry){
    route.turn++;index=route.turn%sites.length
    if(route.turn>=sites.length){
     fields[index].reshape(seed(route.turn),kind(route.turn))
@@ -173,15 +181,16 @@ export async function installRepair({campaign,supplies,scene,cam,player,chassis,
  }
  function enter(p:Phase){phase=p;age=0;clearKeys();flash=0}
  function begin(){
-  quick=!!route.results[index]
+  reward=0
+  quick=ticket?!!verdict:!!route.results[index]
   chain=best=skimmed=0;hitAge=5
-  entry.begin(!scripted);scripted=false
+  comic.reset();entry.begin(!scripted);scripted=false
   audio=effectsContext()
   chassis.setLinvel(new V(),true);chassis.setAngvel(new V(),true);chassis.sleep();brake()
   start.copy(player.position).sub(site.position).setY(0)
   exitSpot.copy(start).add(new V(.7,0,-2.24))
   mateSpot.copy(start).add(new V(-1,0,-2.24))
-  field.restore();aim.set(0,0,0);foot.set(-1.36,0,-.48);time=75;cool=0
+  field.restore();aim.set(0,0,0);foot.set(-1.36,0,-.48);time=garage.has("crew")?85:75;cool=0
   dirty=0;scatter()
   debris.forEach(d=>{
    d.progress=d.type===2&&!getState().winter?1:0
@@ -197,9 +206,19 @@ export async function installRepair({campaign,supplies,scene,cam,player,chassis,
   medal=!time?'TIME UP':smooth&&quality>=90?'GOLD':smooth?'SILVER':quality>=70?'BRONZE':'ROUGH'
   wheelPeak=0;hitBump=false
   delta=time<=0?-4:!smooth?-2:Math.round((quality-70)/4)+2
+  const paid=ticket?sidePaid:route.results[index]?.paid??0
+  reward=time<=0||quality<55?0:medal==='GOLD'?14:medal==='SILVER'?11:medal==='BRONZE'?7:3
+  if(ticket){
+   const {stat,min,name,goal}=sos.describe(ticket)
+   const success=time>0&&score[stat]>=min
+   verdict=name+' · '+goal+(success?' ✓  +3 ♥':' ✗')
+   if(success){delta+=3;reward+=5}
+   sidePaid=Math.max(paid,reward)
+  }else route.results[index]={paid:Math.max(paid,reward),data:field.save(),score}
+  reward=Math.max(0,reward-paid)
+  if(reward)garage.earn(reward)
   route.respect=clamp(route.respect+delta,0,100)
-  route.results[index]={data:field.save(),score}
-  campaign.complete(route.turn,{...score,respect:route.respect})
+  if(!ticket)campaign.complete(route.turn,{...score,respect:route.respect})
   save()
   foot.copy(hero.position).setY(0);ride=new Ride();enter('clear');beep(time>0?770:160,.6)
  }
@@ -211,11 +230,11 @@ export async function installRepair({campaign,supplies,scene,cam,player,chassis,
   const perfect=beat()>.73
   chain=perfect?chain+1:0
   best=Math.max(best,chain)
-  if(chain&&chain%3===0)time=Math.min(75,time+2)
+  if(chain&&chain%3===0)time=Math.min(garage.has("crew")?85:75,time+2)
   hitAge=0;perfectHit=perfect
   impact.position.copy(aim);impact.position.y=.12
-  sfx("tamper_hit");field.apply(aim.x,aim.z,false,perfect?1:.42)
-  cool=.36;flash=.34;message=perfect?(chain%3===0?'PERFECT! +2 s':'K-CHUNK! ×'+chain):'THOK'
+  sfx("tamper_hit");field.apply(aim.x,aim.z,false,perfect?1:garage.has("rocket")?.72:.42)
+  cool=garage.has("rocket")?.23:.36;flash=.34;message=perfect?(chain%3===0?'PERFECT! +2 s':'K-CHUNK! ×'+chain):'THOK'
   beep(perfect?184:100,.23,.32);if(perfect)beep(660,.075)
  }
  function key(e:KeyboardEvent){
@@ -331,7 +350,7 @@ export async function installRepair({campaign,supplies,scene,cam,player,chassis,
   dirty=0
   for(const d of debris){
    if(d.progress>=1)continue
-   if(d.progress>=.48||(firing&&Math.hypot(d.x-aim.x,d.z-aim.z)<.57))d.progress=Math.min(1,d.progress+dt*4.6)
+   if(d.progress>=.48||(firing&&Math.hypot(d.x-aim.x,d.z-aim.z)<(garage.has("blower")?.76:.57)))d.progress=Math.min(1,d.progress+dt*(garage.has("blower")?6.9:4.6))
    if(d.progress<1)dirty++
   }
   if(!dirty){enter('pour');sfx('patch_clean');flash=.48;message='CLEAN!';beep(980,.32)}
@@ -361,6 +380,7 @@ export async function installRepair({campaign,supplies,scene,cam,player,chassis,
   const state=getState()
   if(state.winter!==lastWinter){cuts.cut(scene);dress();lastWinter=state.winter}
   if(!locked()){
+   if(!ticket)sos.update(dt,player.position,state.winter,cuts.refresh)
    const p=player.position,f=new V(0,0,-1).applyQuaternion(player.quaternion)
    const inside=Math.abs(p.x-bay.position.x)+3.4*Math.abs(f.x)+1.6*Math.abs(f.z)<5.5&&
     Math.abs(p.z-bay.position.z)+3.4*Math.abs(f.z)+1.6*Math.abs(f.x)<2.5&&f.x>.95
@@ -369,7 +389,7 @@ export async function installRepair({campaign,supplies,scene,cam,player,chassis,
    return false
   }
   if(phase==='exit'){
-   const frame=quick?2.3+age*1.75:age*1.55
+   const frame=age*(quick?1.48:1.12)
    entry.animate(frame,start,hero,sidekick,foot,lookout,pose)
    if(frame>=3){entry.end();enter('clean')}
   }else if(phase==='return'){
@@ -398,7 +418,8 @@ export async function installRepair({campaign,supplies,scene,cam,player,chassis,
   touchUI()
   delivery.hidden=phase!=='pour'||supplies.asphalt>=field.required||time<=10
   const stock=Math.ceil(supplies.asphalt)
-  const name=sites[index].name.toUpperCase()
+  const request=ticket?sos.describe(ticket):undefined
+  const name=request?request.name+' · '+request.goal:sites[index].name.toUpperCase()
   const depth=Math.round(field.maxDepth*100)
   const respect=route.respect
   const active=moving(),on=locked()
@@ -408,8 +429,8 @@ export async function installRepair({campaign,supplies,scene,cam,player,chassis,
    shadows[i].visible=g.visible=on
    shadows[i].position.copy(g.position).setY(.055+field.sample(g.position.x,g.position.z))
   }
-  const frame=quick?2.3+age*1.75:age*1.55
-  entry.show(frame,start,phase==='exit',cast)
+  const frame=age*(quick?1.48:1.12)
+  entry.show(frame,start,phase==='exit',cast,on&&phase!=='return')
   for(const [i,g] of cast.entries())shadows[i].visible=g.visible
   const contact=field.sample(aim.x,aim.z)
   const punch=hitAge<.32?1-hitAge/.32:0
@@ -491,22 +512,27 @@ export async function installRepair({campaign,supplies,scene,cam,player,chassis,
   const meter=phase==='clean'?Math.round((1-dirty/(getState().winter?30:20))*100):phase==='pour'?field.level:packedNow
   const wheelCm=Math.round(wheelPeak*100)
   const result=wheelCm>3?'Bump +'+wheelCm+' cm':wheelCm< -3?'Dip '+wheelCm+' cm':'Smooth wheel path'
-  const html=phase==='exit'&&frame<2.28?`<div class="burst">${entry.caption(frame)}</div>`:!on?distance>11||touch?'':`<aside>${name}　 /　 ♥ ${respect}<strong>${guidance}</strong></aside>`:
-  active?`<aside>${title} · ${depth} cm<span class="stock${stock<200?' low':''}"> ${stock} L mix</span><strong>${phase==='pour'&&!stock?(time>10?'Empty · Refill':'Empty · Tamp now'):help}</strong>${phase==='tamp'?'<div class="track"><i style="width:'+100*beat()+'%"></i></div>':''}</aside>
+  const html=phase==='exit'&&frame<2.8?`<div class="burst">${entry.caption(frame)}</div>`:!on?distance>11||touch?'':`<aside>${name}　 /　 ♥ ${respect}<strong>${guidance}</strong></aside>`:
+  active?`<aside>${title} · ${request?request.goal:depth+' cm'}<span class="stock${stock<200?' low':''}"> ${stock} L mix</span><strong>${phase==='pour'&&!stock?(time>10?'Empty · Refill':'Empty · Tamp now'):help}</strong>${phase==='tamp'?'<div class="track"><i style="width:'+100*beat()+'%"></i></div>':''}</aside>
   <div id="progress"><span style="width:${meter}%"></span>${phase==='clean'?'CLEAR':phase==='pour'?'LEVEL':'PACKED'}　${meter}%</div>
   <time style="color:${time<12?'#ff8357':'#ebff61'}">${Math.ceil(time)} s</time>
   <article>WASD　Walk　 /　 Mouse or arrows　Aim　 /　 ${phase==='tamp'?'Tap':'Hold'} click or Space${phase!=='clean'?'　 /　 Q　'+(phase==='pour'?'Tamp　 /　 X　Skim':'Top up'):''}${phase==='tamp'?'　 /　 Enter　Finish':''}</article>${flash>0?'<em>'+message+'</em>':''}`:
-  phase==='report'?`<aside>${medal}　 /　 ♥ ${respect} (${delta>=0?'+':''}${delta})<strong>${reason}</strong>Coverage ${score.coverage}%　 Flatness ${score.flatness}%<br>Compaction ${score.compaction}%　 Time left ${score.time} s<br>${result}　 ·　 Best streak ×${best}<br>Recovered ${Math.round(skimmed*.8)} L</aside><article>ENTER　Next job　 /　 R　Retry</article>`:
+  phase==='report'?`<aside>${medal}　+${reward} REP　♥ ${respect} (${delta>=0?'+':''}${delta})<strong>${ticket?verdict:reason}</strong>Coverage ${score.coverage}%　 Flatness ${score.flatness}%<br>Compaction ${score.compaction}%　 Time left ${score.time} s<br>${result}　 ·　 Best streak ×${best}<br>Recovered ${Math.round(skimmed*.8)} L</aside><article>ENTER　Next job　 /　 R　Retry</article>`:
   `<aside>${name}<strong>${phase==='exit'?`${depth} cm deep · ~${Math.ceil(field.required)} L of mix`:phase==='return'?'Back to the truck':'Road test　 /　 Clémentine'}</strong></aside>${phase==='ride'&&flash>0?'<em>'+message+'</em>':''}`
   if(lastUI!==html){ui.innerHTML=html;lastUI=html}
  }
  if(new URLSearchParams(location.search).has('check'))Object.assign(window,{job:{get field(){return field},fields,Ride,debrisPoint:()=>{const d=debris.find(d=>d.progress<1);if(!d)return null;const p=d.mesh.getWorldPosition(new V()).project(cam);return [(1+p.x)*innerWidth/2,(1-p.y)*innerHeight/2]},state:()=>({index,turn:route.turn,phase,time,rest,dirty,chain,best,medal,wheelPeak,aim:aim.toArray(),ready:reach(),score,delta,respect:route.respect,beat:beat(),y:ride.y,roll:ride.roll,pitch:ride.pitch})}})
- return {key,tick,draw,locked,bay:bay.position,turn:()=>route.turn,
+ function capture(canvas:HTMLCanvasElement){
+  comic.capture(canvas,phase==='exit'?age*(quick?1.48:1.12):-1)
+ }
+ return {capture,sos,sideFinished(){const done=sideDone;sideDone=false;return done},acceptHelp(){ticket=sos.near();sidePaid=0;verdict="";rest=0;locate()},cast,site,bayMesh:bay,key,tick,draw,locked,bay:bay.position,turn:()=>route.turn,
   shortcut:()=>{scripted=true},
   modifyRespect:(delta:number)=>{route.respect=clamp(route.respect+delta,0,100);save()},
   height:(x:number,z:number)=>{
    const i=sites.findIndex(p=>Math.abs(x-p.x)<1.6&&Math.abs(z-p.z)<1.6)
-   return i<0?0:fields[i].sample(x-sites[i].x,z-sites[i].z)
+   if(i>=0)return fields[i].sample(x-sites[i].x,z-sites[i].z)
+   const found=sos.tickets.find(t=>Math.abs(x-t.x)<1.6&&Math.abs(z-t.z)<1.6)
+   return found?found.patch.sample(x-found.x,z-found.z):0
   },
   target:()=>({name:sites[index].name,litres:Math.ceil(field.required),depth:Math.round(field.maxDepth*100)}),
   blur:clearKeys,ready:()=>rest>.32,phase:()=>phase}

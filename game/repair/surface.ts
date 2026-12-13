@@ -17,7 +17,7 @@ function randomStream(seed:number){
 }
 function basin(seed:number,kind:number){
  const random=randomStream(seed)
- const [width,length,depth]=[[1.14,.84,.18],[1.34,.53,.12],[.86,.79,.29],[1.12,.92,.23]][kind]
+ const [width,length,depth]=[[1.14,.84,.18],[1.34,.53,.12],[.86,.79,.29],[1.12,.92,.23],[1.34,1.14,.31]][kind]
  const a=width*(.86+.14*random()),b=length*(.85+.15*random())
  const angle=(random()-.5)*(kind===1?1.35:Math.PI),co=Math.cos(angle),si=Math.sin(angle)
  const high=depth*(.84+.24*random()),phase=random()*Math.PI*2,offset=random()*.6-.3
@@ -174,17 +174,23 @@ export class Ride {
 // underlying road stays intact outside the depression, even in winter.
 export function roadCutouts(fields:Patch[]){
  const size=N+1
- const pixels=new Uint8Array(size*size*4)
- const mask=new T.DataTexture(pixels,size,size)
+ const rows=Math.ceil(fields.length/4)
+ const pixels=new Uint8Array(size*size*4*rows)
+ const mask=new T.DataTexture(pixels,size,size*rows)
+ const centers=fields.map(()=>new T.Vector2())
  mask.minFilter=mask.magFilter=T.LinearFilter
  function refresh(){
-  fields.forEach((field,k)=>field.nodes.forEach((p,i)=>{pixels[i*4+k]=p.depth>0?255:0}))
+  fields.forEach((field,k)=>{
+   centers[k].set(field.mesh.position.x,field.mesh.position.z)
+   const offset=Math.floor(k/4)*size*size
+   field.nodes.forEach((p,i)=>{pixels[(offset+i)*4+k%4]=p.depth>0?255:0})
+  })
   mask.needsUpdate=true
  }
  refresh()
- const cuts=sites.map(({x,z},i)=>`{
-    vec2 uv=(roadPoint.xz-vec2(${x.toFixed(2)},${z.toFixed(2)}))/${S.toFixed(2)}+.5;
-    if(all(lessThan(abs(uv-.5),vec2(.5)))&&texture2D(holeMask,(uv*${N}.+.5)/${size}.).${'rgba'[i]}>.52) discard;
+ const cuts=fields.map((_,i)=>`{
+    vec2 uv=(roadPoint.xz-holeCenters[${i}])/${S.toFixed(2)}+.5;
+    if(all(lessThan(abs(uv-.5),vec2(.5)))&&texture2D(holeMask,(uv*${N}.+vec2(.5,${Math.floor(i/4)*size+.5}))/vec2(${size}.,${size*rows}.)).${'rgba'[i%4]}>.52) discard;
  }`).join('\n')
  const seen=new WeakSet<T.Material>()
  function cut(scene:T.Scene){
@@ -197,8 +203,9 @@ export function roadCutouts(fields:Patch[]){
     m.onBeforeCompile=(s:T.WebGLProgramParametersWithUniforms,r:T.WebGLRenderer)=>{
      prev.call(m,s,r)
      s.uniforms.holeMask={value:mask}
+     s.uniforms.holeCenters={value:centers}
      s.vertexShader='varying vec3 roadPoint;\n'+s.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\nroadPoint=(modelMatrix*vec4(transformed,1.)).xyz;')
-     s.fragmentShader='varying vec3 roadPoint; uniform sampler2D holeMask;\n'+s.fragmentShader.replace('#include <clipping_planes_fragment>','#include <clipping_planes_fragment>\n'+cuts)
+     s.fragmentShader='varying vec3 roadPoint; uniform sampler2D holeMask; uniform vec2 holeCenters['+fields.length+'];\n'+s.fragmentShader.replace('#include <clipping_planes_fragment>','#include <clipping_planes_fragment>\n'+cuts)
     }
     m.needsUpdate=true
    }

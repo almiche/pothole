@@ -4,7 +4,7 @@ import {sfx} from '../music'
 const {smoothstep,clamp}=T.MathUtils
 const V=T.Vector3
 // One short visual skid. The physics body remains asleep at the actual bay.
-export function arrival(site:T.Group,truck:T.Group){
+export function arrival(site:T.Group,truck:T.Group,cone:T.Group){
  const smoke=new T.Group(),door=new T.Group(),dust=new T.Group()
  site.add(smoke,dust,door)
  const cloud=new T.SphereGeometry(1,10,7)
@@ -26,10 +26,19 @@ export function arrival(site:T.Group,truck:T.Group){
  panel(.22,.07,.06,-.95,1.26,-.11,0x121622)
  panel(1.19,.64,.09,-.6,1.66,0,0x101827)
  panel(1.05,.52,.11,-.6,1.66,0,0x36617a)
+ const bounds=new T.Box3().setFromObject(cone)
+ const cones=Array.from({length:4},(_,i)=>{
+  const group=new T.Group(),model=cone.clone()
+  const scale=.91/(bounds.max.y-bounds.min.y)
+  model.scale.multiplyScalar(scale);model.position.y=-bounds.min.y*scale
+  group.add(model);site.add(group);group.visible=false
+  return {group,from:new V(),to:new V(i<2?-2.16:2.17,.025,i%2?-1.89:1.89),released:false,hit:false}
+ })
  const parked=new V(),rotation=new T.Quaternion()
  let doorSound=false,landed=false,atBay=false
  const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
  function begin(parkedAlready:boolean){
+  for(const c of cones){c.released=c.hit=false;c.group.visible=false}
   parked.copy(truck.position);rotation.copy(truck.quaternion)
   atBay=parkedAlready||reduced
   doorSound=landed=false
@@ -53,11 +62,29 @@ export function arrival(site:T.Group,truck:T.Group){
   leap.y+=Math.sin(run*Math.PI)*.25
   pose(hero,leap,1.28*(1-launch),run>0&&run<1?1:0)
   hero.rotation.z=.17*Math.sin(run*Math.PI)
+  hero.rotation.y+=Math.PI*2*smoothstep(age,1.34,2.11)
   const hop=smoothstep(age,.83,1.5)
-  const other=start.clone().add(new V(-.49,.4*(1-hop)+.35*Math.sin(Math.PI*hop),-1-1.38*hop))
+  const other=start.clone().add(new V(-1.55+hop,1.77*(1-hop)+.64*Math.sin(Math.PI*hop),-.32-2.75*hop))
   pose(mate,other.lerp(lookout,smoothstep(age,1.44,2.86)),1.25*(1-hop),1)
+  mate.rotation.y-=Math.PI*2*smoothstep(age,1.4,2.42)
+  for(const [i,c] of cones.entries()){
+   const actor=i%2?mate:hero
+   const begin=1.32+i*.226,u=clamp((age-begin)/.75,0,1)
+   if(age<begin)continue
+   if(!c.released){
+    c.from.copy(actor.position).add(new V(.25,.89,i%2?-.32:.34))
+    c.released=true
+   }
+   const flight=Math.sin(Math.PI*u)
+   c.group.visible=true
+   c.group.position.lerpVectors(c.from,c.to,u)
+   c.group.position.y+=flight*(1.14+i*.18)
+   c.group.rotation.z=(i%2?-1:1)*Math.PI*2*smoothstep(u,0,1)
+   if(u===1&&!c.hit){c.hit=true;sfx('cone')}
+  }
  }
- function show(age:number,start:T.Vector3,active:boolean,cast:T.Group[]){
+ function show(age:number,start:T.Vector3,active:boolean,cast:T.Group[],keep:boolean){
+  if(!keep)for(const c of cones)c.group.visible=false
   const t=smoothstep(age,.24,1.14),k=smoothstep(age,1.13,1.65)
   smoke.visible=active&&!atBay&&t>0&&t<1
   dust.visible=ring.visible=active&&!reduced&&k>0&&k<1
@@ -86,15 +113,17 @@ export function arrival(site:T.Group,truck:T.Group){
   const anchor=focus.clone().add(back)
   if(!reduced)anchor.y+=Math.sin(age*53)*.052*Math.max(0,1-Math.abs(age-1.2)*6)
   // Cut on the impact before the axis changes to the overhead work view.
-  if(age<2.27){
+  if(age<1.53){
    eye.copy(anchor);look.copy(focus);cam.fov=cam.aspect<1?64:55-pull*6
   }else{
-   eye.y+=1.12*(1-settle);eye.x+=.43*(1-settle)
+   const dive=smoothstep(age,2.62,3)
+   eye.lerp(new V(1.05,3.63,-9.12).multiplyScalar(cam.aspect<1?1.52:1),1-dive)
+   look.lerp(new V(-2.25,1.14,0),1-dive)
   }
  }
  function end(){
   truck.position.copy(parked);truck.quaternion.copy(rotation)
   door.visible=smoke.visible=dust.visible=ring.visible=false
  }
- return {begin,animate,show,frame,end,caption:(age:number)=>age<.53?(atBay?'':'SKRRRT!'):age<1.17?'CLAC!':age<1.58?'HOP!':age<2.27?'ON Y VA!':''}
+ return {begin,animate,show,frame,end,caption:(age:number)=>age<.53?(atBay?'':'SKRRRT!'):age<1.17?'CLAC!':age<1.58?'HOP!':age<2.06?'SWING!':age<2.8?'TAC! TAC!':''}
 }

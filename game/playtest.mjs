@@ -11,6 +11,7 @@ try{
  const step=(n=0,r=false)=>page.evaluate(([n,r])=>({...drive.step(n,r),...job.state(),...drive.pursuit.state()}),[n,r])
  const shot=async name=>page.screenshot({path:name+'.jpg',scale:'css',quality:91,timeout:90000})
  await page.locator('.ph-play').tap()
+ await page.locator('#skipMovie').tap()
  await shot('call')
  const turns=await page.evaluate(()=>{
   const log=[]
@@ -46,6 +47,7 @@ try{
  await step(8200,true)
  await page.locator('[data-key=Enter]').tap()
  await step(168,true)
+ await page.locator("#skipMovie").tap()
  assert(await page.evaluate(()=>drive.campaign.paused()))
  await shot('dispatch')
  await page.locator('#accept').tap()

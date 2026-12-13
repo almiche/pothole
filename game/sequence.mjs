@@ -16,7 +16,7 @@ try{
  }
  await page.locator('#park').tap()
  for(let i=0;i<120&&(await step(2)).phase==='drive';i++){}
- for(const [n,label] of [[16,'skrrt'],[40,'door'],[20,'leap'],[38,'sprint'],[65,'sweep']])await shot(label,n)
+ for(const [n,label] of [[29,'skrrt'],[44,'door'],[16,'leap'],[58,'sprint'],[38,'panels'],[75,'sweep']])await shot(label,n)
  const client=await page.context().newCDPSession(page)
  const finger=(type,x,y)=>client.send('Input.dispatchTouchEvent',{type,touchPoints:x===undefined?[]:[{x,y}]})
  await finger('touchStart',422,195)

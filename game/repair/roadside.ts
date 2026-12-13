@@ -1,0 +1,95 @@
+import * as T from 'three'
+import {Patch} from './surface'
+
+const calls=[
+ ['Nadia','Ostie, ma suspension!','flatness',72,'Smooth ride'],
+ ['Malik','Mon pneu est fini!','coverage',90,'Save the tyres'],
+ ['Ginette','Ça brasse en tabarnak!','compaction',82,'Pack it solid'],
+ ['Olivier','J’vas manquer mon shift!','time',15,'Beat the clock'],
+ ['Camille','Pas encore ma livraison!','flatness',78,'Fragile cargo'],
+ ['Luis','Les roues calent encore!','coverage',86,'Fill every gap'],
+ ['Johanne','Ça lâche à chaque pluie!','compaction',85,'Rainproof'],
+ ['Luc','Mon entrevue, c’est là!','time',20,'Express fix']
+] as const
+// Independent stretches leave the crew space for the pull-in and the road test.
+// Each record reserves 13 m behind and 10 m ahead of the hole.
+const stretches=[
+ [[58,91,6],[152,207,6]],
+ [[-87,-43,91],[37,83,91]],
+ [[-82,-32,-176],[150,199,-176]],
+ [[-88,-65,-87],[156,207,-87]]
+]
+type Cast=(n:number,winter:boolean)=>T.Group
+export function roadside(scene:T.Scene,driver:Cast){
+ const root=new T.Group();scene.add(root)
+ let serial=0,winter=false
+ function pick(slot:number,other=-1){
+  const which=other<0?Math.floor(Math.random()*2):1-other
+  const [a,b,z]=stretches[slot][which]
+  const x=Math.round(a+Math.random()*(b-a))
+  return {which,x,z}
+ }
+ const tickets=stretches.map((_,slot)=>{
+  const p=pick(slot)
+  const seed=Math.floor(Math.random()*2147483647)
+  const patch=new Patch(seed,seed%4)
+  patch.mesh.position.set(p.x,.007,p.z);scene.add(patch.mesh)
+  const group=new T.Group();root.add(group)
+  group.position.set(p.x,0,p.z)
+  return {...p,patch,slot,group,serial:++serial,renew:0,call:slot}
+ })
+ function dress(t:typeof tickets[number]){
+  const car=driver(t.call,winter)
+  t.group.clear();t.group.add(car)
+ }
+ const offset=Math.floor(Math.random()*calls.length)
+ for(const t of tickets){t.call=(t.slot+offset)%calls.length;dress(t)}
+ const notice=document.createElement('button')
+ notice.id='incident';notice.hidden=true
+ notice.innerHTML='<span>➤</span><div><strong></strong><small></small></div>'
+ document.body.append(notice)
+ let near:typeof tickets[number]|undefined
+ function describe(t:typeof tickets[number]){
+  const [name,line,stat,min,title]=calls[t.call]
+  return {name,line,stat,min,title,goal:stat==='time'?min+'s left':stat+' ≥ '+min+'%'}
+ }
+ function update(dt:number,p:T.Vector3,cold:boolean,refresh:()=>void){
+  if(winter!==cold){winter=cold;tickets.forEach(dress)}
+  near=undefined
+  let best=16
+  for(const t of tickets){
+   const dist=Math.hypot(p.x-t.x,p.z-t.z)
+   if(t.renew){
+    t.renew=Math.max(.01,t.renew-dt)
+    if(t.renew<=.01&&dist>32){
+     const previous=t.call
+     const used=tickets.map(r=>r.call)
+     do{t.call=(t.call+1)%calls.length}while(used.includes(t.call)||previous===t.call)
+     Object.assign(t,pick(t.slot,t.which))
+     t.group.position.set(t.x,0,t.z);t.patch.mesh.position.set(t.x,.007,t.z)
+     t.patch.reshape(Math.floor(Math.random()*2147483647),t.call%4)
+     dress(t);t.serial=++serial;t.renew=0;refresh()
+    }
+    continue
+   }
+   if(dist<best){best=dist;near=t}
+  }
+ }
+ function draw(p:T.Vector3,front:T.Vector3,right:T.Vector3,time:number,hidden:boolean,rush:boolean){
+  const latest=near||tickets.filter(t=>!t.renew).sort((a,b)=>b.serial-a.serial)[0]
+  notice.hidden=hidden||!latest
+  for(const t of tickets){
+   t.group.visible=!t.renew&&t.group.position.distanceToSquared(p)<11664
+   if(t.group.visible)t.group.children[0].getObjectByName('hazards')!.visible=time%1<.52
+  }
+  if(notice.hidden)return
+  const dir=latest.group.position.clone().sub(p)
+  const angle=Math.atan2(dir.dot(right),dir.dot(front))
+  notice.querySelector('span')!.style.transform='rotate('+(angle-Math.PI/2)+'rad)'
+  notice.disabled=!near
+  const {name,line,goal,title}=describe(latest)
+  notice.querySelector('strong')!.textContent=near?name+' · '+line:(rush?'RUSH HOUR':'SOS')+' · '+name+' · '+Math.round(dir.length())+' m'
+  notice.querySelector('small')!.textContent=near?'Help [E] · '+goal:title
+ }
+ return {root,tickets,update,draw,notice,near:()=>near,describe}
+}

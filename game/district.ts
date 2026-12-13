@@ -1,3 +1,4 @@
+import {createImpacts} from './collisions'
 import {blocks} from './blocks'
 import * as T from 'three'
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js'
@@ -35,7 +36,7 @@ export function district(scene:T.Scene,block:Block){
  for(const x of [-167,-60,60,180,289])for(const z of [-231,-135,-45,45,142]){
   if(x>-140&&x<260&&z>-190&&z<100)continue
   const w=x===-167?74:x===289?78:100,d=z===-231?84:z===142?86:67
-  add(new V(x,.024,z),w,.23,d,0xb8a89d)
+  add(new V(x,.024,z),w,.23,d,0x858e96)
   block(new V(x,.025,z),new V(w,.23,d))
  }
  const warning=document.createElement('canvas');warning.width=768;warning.height=256
@@ -125,8 +126,8 @@ export async function populate(scene:T.Scene){
  const paths=layout.boxes.filter(b=>b.id.startsWith('Curb')).flatMap(b=>{
   const [x,,z]=b.center,[w,,d]=b.halfExtents
   return [-1,1].flatMap(s=>[
-   {x,z:z+s*(d-1.27),ux:1,uz:0,l:w-4},
-   {x:x+s*(w-1.28),z,ux:0,uz:1,l:d-4}
+   {x,z:z+s*(d-2.22),ux:1,uz:0,l:w-4},
+   {x:x+s*(w-2.22),z,ux:0,uz:1,l:d-4}
   ])
  }).filter(p=>!(p.uz&&p.x>130&&p.x<133&&p.z<0&&p.z> -90))
  const walkers=paths.flatMap((path,j)=>Array.from({length:10},(_,i)=>({path,i:i+j*10,p:new V(),yaw:0,dist:0})))
@@ -136,8 +137,8 @@ export async function populate(scene:T.Scene){
   [-117,-190,0,1,293],[3,-190,0,1,293],[-3,-190,0,1,293],[116,-190,0,1,293],
   [127,-190,0,1,293],[244,-190,0,1,293]
  ]
- const routes=lanes.flatMap(([x,z,ux,uz,len],j)=>Array.from({length:Math.floor(len/39)},(_,i)=>({
-  id:100*j+i,x,z,ux,uz,len,p:new V(),dist:0,offset:i*len/Math.floor(len/39)+j*12,dir:[0,1,3,4,5,8,9].includes(j)?-1:1,
+ const routes=lanes.flatMap(([x,z,ux,uz,len],j)=>Array.from({length:3*Math.floor(len/39)},(_,i)=>({
+  id:100*j+i,x,z,ux,uz,len,p:new V(),dist:0,speed:0,enabled:i%3===0,extra:i%3!==0,lane:j,offset:i*len/(3*Math.floor(len/39))+j*12,dir:[0,1,3,4,5,8,9].includes(j)?-1:1,
   v:6.1+j%4*.98,kind:(i+3*j)%13===2?2+j%2:(i+j)%3===0?1:0,angle:0
  })))
  let active=0
@@ -151,7 +152,7 @@ export async function populate(scene:T.Scene){
     group.add(actor);actor.scale.setScalar(.96+(i%5)*.026)
     return {root:actor,clock:mixer,phase:i*.08}
    })
-   carPools[k]=[0,0,1,0,1,0,2,3,0,0,1,1,0,0,1,0,0,2,3,0].map((kind,i)=>{
+   carPools[k]=[0,0,1,0,1,0,2,3,0,0,1,1,0,0,1,0,0,2,3,0,1,0,0,1,0,1,0,0,1,0].map((kind,i)=>{
     const root=models[k][kind].clone()
     const wheels=['FL','FR','RL','RR'].map(n=>root.getObjectByName('Wheel_'+n)!)
     group.add(root)
@@ -172,6 +173,28 @@ export async function populate(scene:T.Scene){
  }
  await change(false)
  const wrap=(s:number,n:number)=>((s%n)+n)%n
+ // An accelerated day. Integrate traffic speed so cars don't jump as rush starts.
+ const impacts=createImpacts()
+ let trafficTime=0,density=0
+ const assignedCars=new Set<number>()
+ function traffic(dt:number,t:number,p:T.Vector3,v:T.Vector3,front:T.Vector3){
+  const phase=t%180
+  density=T.MathUtils.smoothstep(phase,18,38)*(1-T.MathUtils.smoothstep(phase,96,116))
+  const rate=1-.56*density
+  trafficTime+=dt*rate
+  for(const car of routes){
+   const a=trafficTime*.94+car.lane
+   const flow=trafficTime+.86*Math.sin(a)
+   const s=wrap(car.offset+flow*car.dir*car.v,car.len)
+   car.p.set(car.x+s*car.ux,.036,car.z+s*car.uz)
+   car.angle=Math.atan2(-car.ux*car.dir,-car.uz*car.dir)
+   car.speed=car.v*rate*(1+.8084*Math.cos(a))
+   // Add or retire rush-hour cars away from the player only.
+   if(car.extra&&car.p.distanceToSquared(p)>48*48)
+    car.enabled=density>.12+.8*((car.id*83)%101)/101
+  }
+  return impacts.step(dt,p,v,routes.filter(r=>assignedCars.has(r.id)&&r.enabled&&r.p.distanceToSquared(p)<144),front)
+ }
  function update(t:number,p:T.Vector3,working:boolean){
   for(const w of walkers){
    const r=w.path,u=wrap(t*(.89+(w.i%5)*.11)+w.i*17.61,4*r.l)
@@ -190,32 +213,53 @@ export async function populate(scene:T.Scene){
    a.root.position.copy(w.p);a.root.rotation.y=w.yaw;a.clock.setTime(t*(.92+.064*(w.i%5))+a.phase)
   }
   for(const car of routes){
-   const s=wrap(car.offset+t*car.dir*car.v,car.len)
-   car.p.set(car.x+s*car.ux,.036,car.z+s*car.uz)
-   car.dist=p.distanceToSquared(car.p)
+   car.dist=car.enabled?p.distanceToSquared(car.p):Infinity
    if(working&&Math.abs(car.p.x-p.x-9)<20&&Math.abs(car.p.z-p.z+2.4)<14)car.dist=Infinity
-   if(car.dist<196&&p.y<2){
-    // Civilian traffic yields laterally in a small area around the player.
-    const side=(car.p.x-p.x)*car.uz-(car.p.z-p.z)*car.ux
-    const shift=(side<0?-1:1)*Math.max(0,3.3-Math.abs(side))*(1-T.MathUtils.smoothstep(car.dist,21,196))
-    car.p.x+=shift*car.uz;car.p.z-=shift*car.ux
-   }
-   car.angle=Math.atan2(-car.ux*car.dir,-car.uz*car.dir)
   }
-  routes.sort((a,b)=>a.dist-b.dist)
+  // Keep an assigned model until it leaves the surrounding block. Spare models
+  // enter at distance. Cars close to the truck always take priority over distant ones.
+  const value=(r:typeof routes[number])=>r.dist*(assignedCars.has(r.id)?.38:1)
+  routes.sort((a,b)=>value(a)-value(b))
+  assignedCars.clear()
   for(let kind=0;kind<4;kind++){
    const cars=carPools[active].filter(c=>c.kind===kind)
-   const near=routes.filter(r=>r.kind===kind&&r.dist<9800).slice(0,cars.length)
+   const near=routes.filter(r=>r.kind===kind&&r.dist<13225).slice(0,cars.length)
    const pending=near.filter(r=>!cars.some(a=>assigned.get(a.root)===r.id))
    for(const car of cars){
     const r=near.find(r=>r.id===assigned.get(car.root))||pending.pop()
     car.root.visible=!!r
     if(!r){assigned.delete(car.root);continue}
-    assigned.set(car.root,r.id)
-    car.root.position.copy(r.p);car.root.rotation.y=r.angle
-    for(const w of car.wheels)w.rotation.x=-t*r.v/.34
+    assigned.set(car.root,r.id);assignedCars.add(r.id)
+    const pose=impacts.pose(r.id)
+    car.root.position.copy(r.p)
+    if(pose)car.root.position.add(pose.offset)
+    car.root.rotation.set(0,r.angle+(pose?.yaw??0),pose?.roll??0,'YXZ')
+    for(const w of car.wheels)w.rotation.x=-(trafficTime+.86*Math.sin(trafficTime*.94+r.lane))*r.v/.34
    }
   }
  }
- return {patrolCar:(winter:boolean)=>models[+winter][2].clone(),change,update,stats:()=>({people:animations[active].filter(o=>o.root.visible).length,cars:carPools[active].filter(o=>o.root.visible).length})}
+ const hazardGeo=new T.SphereGeometry(.119,12,8),amber=new T.MeshBasicMaterial({color:0xffab0d})
+ const stranded=new Map<number,T.Group>()
+ function driver(n:number,winter:boolean){
+  const key=n+(winter?10:0)
+  const cached=stranded.get(key)
+  if(cached)return cached
+  const team=new T.Group(),car=models[+winter][n%2].clone()
+  car.rotation.y=-Math.PI/2;car.rotation.z=-.065
+  car.position.set(4,.05,2.6)
+  const {actor,mixer}=citizen(people,n*179+19,winter)
+  mixer.setTime(.29);actor.position.set(1.9,.02,.98);actor.rotation.y=-1.85
+  const lights=new T.Group()
+  lights.name='hazards'
+  const bounds=new T.Box3().setFromObject(car)
+  for(const x of [bounds.min.x,bounds.max.x])for(const z of [-.69,.69]){
+   const lamp=new T.Mesh(hazardGeo,amber)
+   lamp.position.set(x,.77,2.6+z);lights.add(lamp)
+  }
+  team.add(car,actor,lights);stranded.set(key,team)
+  return team
+ }
+ return {driver,traffic,reset:()=>impacts.reset(),
+  vehicles:()=>routes.filter(r=>assignedCars.has(r.id)).map(r=>({id:r.id,x:r.p.x,z:r.p.z,angle:r.angle,speed:r.speed})),
+  rush:()=>density>.5,patrolCar:(winter:boolean)=>models[+winter][2].clone(),change,update,stats:()=>({density,people:animations[active].filter(o=>o.root.visible).length,cars:carPools[active].filter(o=>o.root.visible).length})}
 }

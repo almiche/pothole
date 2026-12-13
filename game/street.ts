@@ -92,7 +92,7 @@ export function dress(scene:T.Scene,solid:Solid){
   g.addColorStop(.46,'rgba(255,255,255,.21)');g.addColorStop(1,'rgba(255,255,255,0)')
   c.fillStyle=g;c.fillRect(0,0,128,128)
  })
- const pool=batch(pane,new T.MeshBasicMaterial({map:radial,transparent:true,blending:T.AdditiveBlending,depthWrite:false,opacity:.52}))
+ const pool=batch(pane,new T.MeshBasicMaterial({map:radial,transparent:true,blending:T.AdditiveBlending,depthWrite:false,opacity:.21}))
  const shadow=batch(pane,new T.MeshBasicMaterial({map:radial,transparent:true,depthWrite:false,opacity:.78}))
  const halo=batch(pane,new T.ShaderMaterial({
   transparent:true,depthWrite:false,blending:T.AdditiveBlending,
@@ -101,7 +101,7 @@ export function dress(scene:T.Scene,solid:Solid){
    eye.xy+=position.xy*length(instanceMatrix[0].xyz);eye.z+=.15;
    gl_Position=projectionMatrix*eye;}`,
   fragmentShader:`varying vec2 v;void main(){
-   float f=max(0.,1.-2.*length(v));gl_FragColor=vec4(1.,.55,.17,.76*f*f*f);}`
+   float f=max(0.,1.-2.*length(v));gl_FragColor=vec4(1.,.86,.67,.5*f*f*f);}`
  }))
  let origin=new T.Matrix4()
  const tmp=new T.Object3D()
@@ -124,7 +124,7 @@ export function dress(scene:T.Scene,solid:Solid){
   put(soft,0,6.81,2.22,.61,.25,1.25,ink)
   put(bulb,0,6.63,2.22,.56,.16,1.05,0xffefac)
   put(halo,0,6.52,2.22,3.75,3.75,1)
-  put(pool,0,.098,2.76,12,12,1,0xff9948,-pi/2)
+  put(pool,0,.098,2.76,12,12,1,0xffebc5,-pi/2)
   put(shadow,0,.172,0,2,2,1,0x1b1932,-pi/2)
   put(box,0,4.27,-.54,.092,1.94,.83,0x9b2e38)
   for(let j=0;j<3;j++)put(lightbox,0,4.65-j*.32,-.54,.105,.12,.49-j*.11,milk,.14)
@@ -185,7 +185,7 @@ export function dress(scene:T.Scene,solid:Solid){
    put(blade[i],u-2.88,3.69,1.97,1.49,1.49,1,0xffffff,0,-pi/2)
    put(blade[i],u-2.867,3.69,1.97,1.49,1.49,1,0xffffff,0,pi/2)
    }
-   put(pool,u,.185,1.34,9,6,1,0xff934b,-pi/2)
+   put(pool,u,.185,1.34,9,6,1,0xffd9b3,-pi/2)
    for(let f=0;f<floors;f++){
     const y=6.11+3.16*f
     for(const q of [-2.54,0,2.54]){
@@ -202,20 +202,138 @@ export function dress(scene:T.Scene,solid:Solid){
   }
  }
  // Build frontages along existing sidewalks. Keep park entries, ramps and metro stairs open.
- arcade(105,-46,pi/2,7,0,6)
- arcade(130.75,-47,-pi/2,4,3,1.5,false)
- arcade(135,-22,-pi/2,2,6);arcade(135,-71,-pi/2,2,2)
- arcade(-50,18,pi,8,3,6);arcade(-97,17.9,pi,2,1,1,false);arcade(-51,-19,0,10,0)
- arcade(50,-21,0,10,3,2,false)
- arcade(64,19,pi,6,1,5);arcade(135,45,-pi/2,6,3)
- arcade(105,-137,pi/2,6,6)
- arcade(171,-75,0,7,2);arcade(183,-12-6,pi,9,4)
- arcade(-60,76,0,9,6);arcade(47,76,0,8,0)
- // Warm fixtures along both sides of every block.
+ arcade(106.4,-46,pi/2,7,0,6)
+ arcade(133.8,-47,-pi/2,4,3,1.5,false)
+ arcade(133.8,-22,-pi/2,2,6);arcade(133.8,-71,-pi/2,2,2)
+ arcade(-30,16.8,pi,4,3,6);arcade(-27,-16.8,0,4,0)
+ arcade(86,-17.1,0,4,3,2,false)
+ arcade(64,16.85,pi,6,1,5);arcade(133.8,45,-pi/2,6,3)
+ arcade(106.4,-137,pi/2,6,6)
+ arcade(171,-76.2,pi,7,2);arcade(183,-16.9,0,9,4)
+ arcade(-60,78.3,0,9,6);arcade(87,78.3,0,4,0)
+ // Compressed downtown blocks. Local Z points out through the storefront.
+ function lettering(text:string,y:number,width:number,base='#172a3b',height=.94){
+  const face=batch(pane,new T.MeshBasicMaterial({map:texture(1024,128,c=>{
+   c.fillStyle=base;c.fillRect(0,0,1024,128)
+   c.fillStyle='#faf9ef';c.textAlign='center';c.font='bold 86px Arial';c.fillText(text,512,95,967)
+  })}))
+  put(face,0,y,.31,width,height,1)
+ }
+ function podium(w:number,h:number,depth:number,color:number){
+  put(box,0,h/2,-depth/2,w,h,depth,color)
+  block(0,h/2,-depth/2,w,h,depth)
+  put(box,0,h,.02,w+.32,.34,.6,ink)
+  put(frost,0,h+.21,.02,w+.32,.16,.6,0xe7f1ff)
+ }
+ // Viger. A suspended multicolour glass screen above recessed entry bays.
+ frame(41,78.35,0)
+ podium(54,15,6,0x193145)
+ const spectrum=[0x20a689,0xf8cd32,0xf37c24,0xd34152,0xa72c72,0x5f6099,0x46b5c8,0x91c97d]
+ for(let i=0;i<27;i++){
+  const x=i*2-26
+  for(let k=0;k<5;k++){
+   const hue=spectrum[(Math.floor((i+2*k)/3)+k*3)%8]
+   put(box,x,5.68+2.04*k,.12+.06*k,1.93,1.96,.2,hue)
+   put(lightbox,x-.81,5.68+2.04*k,.23+.06*k,.065,1.88,.03,0xb1d2d9)
+  }
+  put(box,x,2,.02,1.89,3.95,.12,i%4?0x31596a:0x9fb7b8)
+  if(i%3===0)put(post,x,2.24,.56,.36,4.48,.36,0xb9c5c9)
+ }
+ put(box,0,4.42,1,54,.34,2.39,0xd7e2e4)
+ lettering('PALAIS DES CONGRÈS',3.73,13,'#162d3e',1.17)
+ // René-Lévesque. A glazed commercial podium with stepped green curtain walls.
+ frame(38,-16.85,0)
+ podium(51,8,5,0x294c50)
+ for(let i=-11;i<=11;i++){
+  put(box,i*2.2,3.45,.12,2.08,6.65,.16,i%3?0x345968:0x62828d)
+  put(box,i*2.2-1.07,3.5,.22,.13,6.8,.23,0xb2b7af)
+ }
+ for(let n=0;n<3;n++){
+  const w=39-n*5,z=-3-n*2
+  put(box,0,14+12*n,z-5,w,12,10,0x286267)
+  for(let j=0;j<4;j++)put(box,0,8.35+n*12+j*3,z,w,.49,.27,0xa4c2bd)
+  for(let j=0;j<=18;j++)put(box,(j/18-.5)*w,14+12*n,z,.12,12,.25,0x88ada4)
+ }
+ lettering('ÉDIFICE JEAN-LESAGE',7.36,11)
+ // De Bleury. Pale carved stone opposite closely spaced dark vertical mullions.
+ for(const side of [-1,1]){
+  frame(side*9.42,-48,-side*pi/2)
+  podium(50,19,4,side===1?0xc5c0af:0x162636)
+  for(let i=0;i<18;i++){
+   const x=(i-8.5)*2.74
+   put(box,x,2.4,.1,2.45,4.44,.15,0x274458)
+   if(side<0){
+    put(box,x,11.67,.1,2.57,13.7,.16,i%3?0x2b495e:0x415d6b)
+    put(box,x-1.31,10,.21,.089,17.7,.19,0x9ba7ac)
+   }else for(let j=0;j<4;j++){
+    put(box,x,6.8+3.29*j,.095,1.52,2.27,.24,0x294153)
+    put(box,x,5.69+3.29*j,.26,1.83,.22,.48,0xe0dac9)
+   }
+  }
+  put(box,0,5.08,.46,50,.28,1.08,side<0?ink:0x958878)
+  if(side>0)lettering('ESPACE DANSE',4.29,8.75)
+ }
+ // Sainte-Catherine. Closely spaced retail bays and grey paving at the crossing.
+ arcade(-57,-76,pi,10,4,3);arcade(54,-76,pi,9,3,3)
+ for(const x of [-61,52]){
+  frame(x,-80.09,0)
+  for(let i=-12;i<=12;i++){
+   put(box,3.1*i,.031,-.6,3.06,.04,1.1,i%3===0?0x77838a:0x899498)
+   if(i%3===0)put(post,3.1*i,.61,0,.15,1.08,.15,ink)
+  }
+ }
+ for(const [x,z,yaw,label] of [[-7,80,pi,'AV. VIGER O.'],[7,-14,pi/2,'RUE DE BLEURY'],[-7,-78,0,'STE-CATHERINE O.'],[-8,14,pi/2,'RENÉ-LÉVESQUE O.']] as const){
+  frame(x,z,yaw);put(post,0,1.97,0,.107,3.82,.107,ink)
+  lettering(label,3.43,3.27,'#114459',.55)
+ }
+ // Across Viger, the southern blocks and service garage face the avenue.
+ for(const x of [-59,58,180]){
+  arcade(x,101.9,pi,11,Math.abs(x)%7,5)
+  for(let j=-2;j<=2;j++){
+   frame(x+18*j,99,pi);lamp()
+   frame(x+18*j+6,99,pi);if(j%2)bench();else tree(j+3)
+  }
+ }
+ frame(-101,-103,0)
+ podium(16,5.6,3,0x163c4a)
+ for(const x of [-4,4]){
+  put(box,x,2,.06,6.92,3.85,.14,ink)
+  for(let k=0;k<10;k++)put(box,x,.38+k*.34,.19,6.68,.31,.12,k===7?0x91c9de:0x6b8394)
+ }
+ lettering('GARAGE  •  MTL',4.77,10,'#073b40',1.4)
+ // The GLB sidewalk is actually the entire block. A separate apron of scoring,
+ // granite edging and curb joints keeps the walk distinct from building setbacks.
+ const walkWidth=3.2
+ const flags=batch(pane,new T.MeshLambertMaterial({map:texture(512,512,c=>{
+  c.fillStyle='#adafb0';c.fillRect(0,0,512,512)
+  for(let i=0;i<2;i++)for(let j=0;j<2;j++){
+   c.fillStyle=['#bcbdbb','#c6c5c0','#c1c1bc','#c5c5c3'][i*2+j]
+   c.fillRect(i*256+1,j*256+1,254,254)
+   c.strokeStyle='#a1a4a3';c.lineWidth=2
+   c.strokeRect(i*256+2,j*256+2,252,252)
+  }
+  for(let i=0;i<6500;i++){
+   c.fillStyle=i%2?'#353d4524':'#ffffff44'
+   c.fillRect(i*83%512,Math.floor(Math.sin(i*7)*253)+256,1.6,1.6)
+  }
+ })}))
+ // Fixtures along both sides of every block.
  for(const b of map.boxes.filter(b=>b.id.startsWith('Curb'))){
   const [x,,z]=b.center,[w,,d]=b.halfExtents
   for(const sign of [-1,1])for(const streetX of [true,false]){
-   const reach=(streetX?w:d)-6
+   const half=streetX?w:d
+   const length=2*half-(streetX?0:2*walkWidth)
+   const count=Math.round(length/walkWidth),pitch=length/count
+   frame(streetX?x:x+sign*w,streetX?z+sign*d:z,streetX?(sign>0?0:pi):sign*pi/2)
+   for(let j=0;j<count;j++){
+    const u=(j+.5)*pitch-length/2
+    put(flags,u,.156,-walkWidth/2,pitch,walkWidth,1,0xffffff,-pi/2)
+   }
+   for(let j=0;j<count*2;j++){
+    put(box,(j+.5)*half/count-half,.084,0,half/count-.017,.166,.22,0xc6c9c8)
+   }
+   put(box,0,.155,-walkWidth,length,.009,.11,0x6d767c)
+   const reach=half-6
    const slots=Math.round(reach*2/19)
    for(let j=0;j<=slots;j++){
     const along=(j/slots*2-1)*reach
@@ -225,7 +343,7 @@ export function dress(scene:T.Scene,solid:Solid){
     lamp()
     if(j===slots)continue
     const a=along+reach/slots
-    const tx=streetX?x+a:x+sign*(w-2.2),tz=streetX?z+sign*(d-2.2):z+a
+    const tx=streetX?x+a:x+sign*(w-.94),tz=streetX?z+sign*(d-.94):z+a
     if((Math.abs(tx-130)<4&&tz>-64&&tz< -30)||(tz> -104&&tz< -96&&tx< -10))continue
     frame(tx,tz,streetX?(sign>0?0:pi):sign*pi/2)
     if(j%3===1)bench();else tree(Math.abs(Math.floor(tx+tz)))
@@ -277,20 +395,20 @@ export function dress(scene:T.Scene,solid:Solid){
   vertexShader:`varying vec3 dir;void main(){dir=position;
   gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
   fragmentShader:`varying vec3 dir;uniform float cold;void main(){
-   float h=normalize(dir).y;vec3 horizon=mix(vec3(1.,.54,.33),vec3(.84,.52,.50),cold);
-   vec3 zenith=mix(vec3(.10,.27,.5),vec3(.048,.083,.245),cold);
+   float h=normalize(dir).y;vec3 horizon=mix(vec3(.70,.82,.9),vec3(.68,.76,.87),cold);
+   vec3 zenith=mix(vec3(.088,.295,.56),vec3(.048,.083,.245),cold);
    gl_FragColor=vec4(mix(horizon,zenith,smoothstep(-.02,.48,h)),1.);
    #include <colorspace_fragment>
   }`
  }))
  sky.renderOrder=-100;scene.add(sky)
- const warm=[0,1,2,3].map(()=>new T.PointLight(0xffb45b,62,11,1.65))
+ const warm=[0,1,2,3].map(()=>new T.PointLight(0xffebcd,36,11,1.65))
  scene.add(...warm)
  return {
   season(cold:boolean){
    winter.visible=cold;summer.visible=!cold
    sky.material.uniforms.cold.value=Number(cold)
-   scene.fog=new T.FogExp2(cold?0x997f92:0xd69c89,cold?.0076:.006)
+   scene.fog=new T.FogExp2(cold?0xb4c6de:0xb7cce0,cold?.0076:.006)
   },
   follow(pos:T.Vector3,camera:T.Vector3){
    sky.position.copy(camera)

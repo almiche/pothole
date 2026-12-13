@@ -35,8 +35,10 @@ export function tilt(display:(axis:number)=>void){
    toggle.textContent='Tilt on';center.hidden=false
   }else{
    const d=x-zero
-   const target=Math.sign(d)*Math.min(1,Math.max(0,(Math.abs(d)-3)/21))
-   paint(axis+(target-axis)*(1-Math.exp(-(now-last)/65)))
+   // A relaxed grip absorbs hand tremor. Reserve hard lock for a deliberate lean.
+   const lean=Math.min(1,Math.max(0,(Math.abs(d)-5)/29))
+   const target=Math.sign(d)*lean*(.52+.48*lean)
+   paint(axis+(target-axis)*(1-Math.exp(-(now-last)/(target*axis<=0?65:105))))
   }
   last=now;watch(1600)
  }

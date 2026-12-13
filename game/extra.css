@@ -78,3 +78,36 @@ body:not(.working) #job aside{top:calc(var(--top) + 110px)}
 #options{touch-action:pan-y;overscroll-behavior:contain}
 #options #auto{grid-column:auto}
 #options #neutral[hidden]{display:none}
+
+#incident:not([hidden]){position:fixed;left:50%;transform:translateX(-50%);top:var(--top);display:flex;align-items:center;gap:9px;background:#ffdc42;color:#0a192b;font:900 13px/1.18 Arial;text-align:left;padding:5px 11px;min-height:46px;z-index:2;border-radius:9px;max-width:37vw}
+#incident:disabled{background:#0e2036ee;color:#ebff73;opacity:1;pointer-events:none}
+#incident span{display:grid;place-items:center;font:900 25px/1 Arial;width:29px;height:29px}
+#incident small{display:block;font-size:11px;margin-top:2px}
+#incident:disabled small{color:white}
+body.working #incident,body.starting #incident,body:has(#options:not([hidden])) #incident{display:none!important}
+@media(max-width:760px) and (orientation:landscape){#incident:not([hidden]){max-width:32vw;top:calc(var(--top) + 46px);font-size:11px;padding:3px 6px}}
+@media(orientation:portrait){#incident:not([hidden]){left:auto;right:var(--right);top:calc(var(--top) + 96px);transform:none;max-width:43vw;font-size:11px;padding:5px;gap:4px}#incident span{font-size:19px;width:21px}}
+#workshop{background:#0e2036;color:#fffaf1;padding:16px;border:3px solid #050f20;border-radius:15px;font:600 14px/1.34 Arial;width:min(630px,94vw);max-height:90dvh;overflow:auto;touch-action:pan-y}
+#workshop::backdrop{background:#071122ba}
+#workshop section{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+#workshop section strong{font:italic 1000 23px Arial;color:#e6fc62}
+#workshop article{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:12px}
+#workshop button{transform:none;box-shadow:none;min-height:44px;border-radius:9px;background:#e6fc62;color:#0a1930;touch-action:pan-y}
+#workshop article button{text-align:left;padding:10px;font-size:13px}
+#workshop button:disabled{background:#233851;color:#c0cdd9;opacity:1}
+#workshop article strong{display:block;font-size:18px;margin:2px 0}
+#workshop small{font-weight:900;text-transform:uppercase}
+#workshop button:disabled small{color:#ffda57}
+#garage{color:#e6fc62}
+#workshop [data-part]:disabled{background:#254055;color:#d2e3ed}
+#workshop [data-part]:disabled small{color:#ffd960}
+@media(orientation:landscape) and (max-height:540px){
+ #workshop{padding:10px 14px;width:min(750px,94vw);font-size:12px}
+ #workshop article{grid-template-columns:repeat(3,1fr);margin-top:7px}
+ #workshop article button{padding:7px 9px;font-size:12px}
+ #workshop article strong{font-size:16px}
+ #workshop section{margin-bottom:6px}
+}
+@media(orientation:portrait) and (max-width:370px){
+ #incident:not([hidden]){top:calc(var(--top) + 180px);right:50%;transform:translateX(50%);max-width:85vw;width:max-content}
+}

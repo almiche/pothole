@@ -1,0 +1,16 @@
+body.cinema>:not(canvas):not(#cinema){display:none!important}
+#cinema{position:fixed;inset:0;z-index:20;background:linear-gradient(#081222 0 4%,transparent 17% 62%,#071222ab 85%,#081222 96%);color:#fffdf3;touch-action:none;font-family:Arial,sans-serif}
+#cinema[hidden],#cinema [hidden]{display:none!important}
+.filmhead{position:absolute;top:max(12px,env(safe-area-inset-top));left:max(4%,env(safe-area-inset-left));right:max(4%,env(safe-area-inset-right));display:flex;align-items:center;justify-content:space-between;gap:10px}
+.filmhead b,.filmline strong,.record{padding:.36em .75em;background:#ffdf41;color:#101b30;box-shadow:3px 3px #081222;transform:skew(-8deg) rotate(-2deg);font:italic 1000 clamp(13px,2.2vmin,23px)/1.2 Arial;text-transform:uppercase;letter-spacing:.04em}
+#skipMovie{background:#07152ace;color:white;border:1px solid #fffc;box-shadow:none;font:700 14px Arial;min-height:44px;padding:0 15px;border-radius:30px;transform:none;white-space:nowrap}
+.filmline{position:absolute;bottom:calc(5% + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);width:max-content;max-width:85%;text-align:center;background:#081222eb;border-left:4px solid #ffdf41;padding:10px 20px 8px}
+.filmline strong{display:block;position:absolute;bottom:94%;left:-4px;font-size:clamp(12px,2.15vmin,19px)}
+.filmline span{font-size:clamp(17px,3.1vmin,32px);font-weight:900}
+.filmline small{display:block;color:#afe9ff;font:600 clamp(13px,2.2vmin,21px)/1.25 Arial;margin-top:3px}
+.frames{display:flex;gap:5px;position:absolute;bottom:calc(2% + env(safe-area-inset-bottom));left:6%;width:88%}
+.frames i{flex:1;height:3px;background:linear-gradient(90deg,#ffdf41 var(--fill),#ffffff4a var(--fill))}
+.record{background:#db0046;color:white;position:absolute;top:23%;left:6%}
+#cinema .impact{position:absolute;right:9%;top:30%;transform:rotate(-11deg);font:italic 1000 clamp(30px,7vmin,90px) Arial;color:#ffe354;paint-order:stroke fill;-webkit-text-stroke:.12em #0d1428;text-shadow:.08em .1em #df2649}
+@media(orientation:portrait){.filmline{bottom:calc(9% + env(safe-area-inset-bottom));padding:14px}.filmhead{top:calc(4% + env(safe-area-inset-top))}.filmhead b{max-width:60%}}
+@media(prefers-reduced-motion:no-preference){#cinema .impact{animation:thwack .21s ease-out}@keyframes thwack{from{scale:1.65;opacity:.1}}}

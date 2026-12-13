@@ -36,3 +36,20 @@ html,body{width:100%;height:100%;overflow:hidden}
 body>canvas{position:fixed;inset:0;z-index:-1;width:100vw!important;height:100dvh!important}
 body{isolation:isolate}
 #touchJob{position:fixed}
+#spread{position:fixed;inset:0;pointer-events:none;z-index:3;overflow:hidden}
+#spread div{position:absolute;inset:0 auto 0 0;width:25%;background:#080f20;clip-path:polygon(0 0,100% 0,70% 100%,0 100%);animation:ink-in .16s ease-out}
+#spread div:nth-child(2){left:17%;width:26%;clip-path:polygon(29% 0,100% 0,71% 100%,0 100%)}
+#spread canvas{position:absolute;width:100%;height:100%;object-fit:cover;clip-path:polygon(0 0,96% 0,66% 100%,0 100%);filter:contrast(1.18) saturate(1.36)}
+#spread div:nth-child(2) canvas{clip-path:polygon(33% 0,96% 0,67% 100%,4% 100%)}
+#spread div::after{content:'';position:absolute;inset:0;background:radial-gradient(#1d132d59 .8px,transparent 1.1px) 0 0/4px 4px}
+#spread strong{position:absolute;top:16%;left:12%;font:italic 1000 clamp(16px,3.2vw,46px) Arial;color:#ffe441;transform:rotate(-14deg);paint-order:stroke fill;-webkit-text-stroke:.18em #0c1524;text-shadow:3px 5px #f03243}
+#spread div:nth-child(2) strong{top:75%;left:27%;color:#63ffe8}
+@keyframes ink-in{from{transform:translateX(-120%)}}
+@media(orientation:portrait){
+ #spread div,#spread div:nth-child(2){left:-5%;top:-2%;height:31%;width:61%;clip-path:polygon(0 0,100% 0,83% 84%,0 100%)}
+ #spread div:nth-child(2){left:45%;clip-path:polygon(17% 0,100% 0,100% 95%,0 84%)}
+ #spread canvas,#spread div:nth-child(2) canvas{clip-path:polygon(0 0,97% 0,80% 81%,0 97%)}
+ #spread div:nth-child(2) canvas{clip-path:polygon(20% 0,100% 0,100% 92%,3% 81%)}
+ #spread strong,#spread div:nth-child(2) strong{top:52%;left:22%;font-size:24px}
+ body:has(#spread:not([hidden])) #job .burst{top:34%}
+}

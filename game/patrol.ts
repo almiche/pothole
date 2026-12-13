@@ -41,13 +41,13 @@ export function patrol(scene:T.Scene,vehicle:(winter:boolean)=>T.Group){
  function advance(dt:number,p:T.Vector3){
   if(!active){linger-=dt;return false}
   age+=dt
-  if(age<1.3)return false
   const end=trail[trail.length-1],moved=p.distanceTo(end.p)
   if(moved>12){stop();return false}
   if(moved>.19){
    distance+=moved;gap+=moved
    trail.push({p:p.clone(),s:distance})
   }
+  if(age<1.3)return false
   velocity=Math.min(24,velocity+12*dt)
   gap=Math.max(5.9,gap-velocity*dt)
   const progress=distance-gap
@@ -62,7 +62,7 @@ export function patrol(scene:T.Scene,vehicle:(winter:boolean)=>T.Group){
    stop('CAUGHT  ·  −3 ♥');sfx('patrol_warning');return true
   }
   if(distance>105&&gap>40||distance>240&&gap>12){
-   stop('ESCAPED  ·  +2 ♥');sfx('search_clear')
+   stop('ESCAPED  ·  +2 ♥  +3 REP');sfx('search_clear')
   }
   return false
  }
@@ -86,5 +86,5 @@ export function patrol(scene:T.Scene,vehicle:(winter:boolean)=>T.Group){
    cam.updateMatrixWorld()
   }
  }
- return {start,stop,advance,draw,camera,active:()=>active,state:()=>({active,age,gap,distance,notice})}
+ return {root,start,stop,advance,draw,camera,active:()=>active,state:()=>({active,age,gap,distance,notice})}
 }

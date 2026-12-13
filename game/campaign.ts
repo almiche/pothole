@@ -1,3 +1,4 @@
+import {missions} from './missionPack'
 type Stats = {coverage:number, flatness:number, compaction:number, time:number, respect:number}
 type Goal = [keyof Stats, number]
 type Call = [string,string,string,string,Goal]
@@ -91,7 +92,8 @@ export function createCampaign(){
   revisit.blur()
  }
  function card(turn:number){
-  const [title,caller,,,goal]=calls[turn%calls.length]
+  const [,caller,,,goal]=calls[turn%calls.length]
+  const title=missions[turn%missions.length].title
   return {title,caller,goal:goalText(goal)}
  }
  function start(turn:number){
@@ -99,7 +101,7 @@ export function createCampaign(){
   current=turn
   revisit.hidden=false
   const {caller,goal}=card(turn)
-  radio.querySelector('span')!.innerHTML=`<small>${caller} · ${sites[turn%4]} · 75s</small>${calls[turn%14][2]}<br><strong>★ ${goal}</strong>`
+  radio.querySelector('span')!.innerHTML=`<small>${caller} · ${sites[turn%4]}</small>${missions[turn%missions.length].radio}<br><strong>★ ${goal}</strong>`
   radio.hidden=false
   timer=window.setTimeout(dismiss,3400)
  }
@@ -109,8 +111,8 @@ export function createCampaign(){
   revisit.hidden=false
   if(options)options.hidden=true
   const i=turn%calls.length,lap=Math.floor(turn/calls.length)
-  const {title,caller,goal}=card(turn)
-  const [,,line,story]=calls[i],extra=extras[i]
+  const {title,goal}=card(turn)
+  const [,,,story]=calls[i],extra=extras[i]
   const last=log.find(e=>e.turn===turn-1)
   const results=log.filter(e=>e.turn<turn&&Math.floor(e.turn/14)===Math.floor((turn-1)/14))
   const summary=last?`<small>Last · ${grade(last.score)} ${last.star?'★':'☆'} · ♥ ${Number(last.score.respect)} · ★ ${results.filter(e=>e.star).length}/14 · Side ${results.filter(e=>e.side).length}/4${last.side?' ✓':''}</small>`:''
@@ -119,9 +121,9 @@ export function createCampaign(){
   <small>Le double jaune · ${lap?'Replay '+lap+' · ':''}${i+1}/14 · ${sites[turn%4]}</small>
   ${finale?'<h2>Dossier fermé</h2><p>Jo shows both copies. The vote is suspended. The foreman gets a broom. Lise punches Rémi’s transfer twice. « T’as grandi, toi. »</p>':''}
   <h2 id="title">${title}</h2>
-  <strong lang="fr-CA">${caller} · « ${line} »</strong>
+  <strong lang="fr-CA">${missions[i].radio}</strong>
   <p>${story}</p>
-  Repair at ${sites[turn%4]} · 75s${turn>0&&turn%2===0?' · Patrol on your tail!':''}<br><strong>★ Optional · ${goal}</strong>
+  ${missions[i].objective}${missions[i].chase?' · Patrol on your tail!':''}<br><strong>★ Optional · ${goal}</strong>
   ${extra?`<section><small>Side call · ${extra[0]}</small><span lang="fr-CA">${extra[1]} · « ${extra[2]} »</span><br>${extra[3]} <strong>${goalText(extra[4])}</strong></section>`:''}`
   if(!modal.open)modal.showModal()
   main.scrollTop=0
@@ -138,7 +140,7 @@ export function createCampaign(){
  revisit.onclick=()=>brief(current)
  root.querySelectorAll('button').forEach(b=>b.onclick=close)
  window.addEventListener('keydown',e=>{
-  if(revisit.hidden||e.metaKey||e.ctrlKey||e.altKey)return
+  if(document.querySelector("#workshop[open]")||document.body.classList.contains("cinema")||revisit.hidden||e.metaKey||e.ctrlKey||e.altKey)return
   if(modal.open){
    e.stopImmediatePropagation()
    if(['Escape','Enter','Space','KeyI'].includes(e.code)){

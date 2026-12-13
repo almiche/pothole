@@ -23,12 +23,12 @@ export class Supplies {
  refill(){
   this.fuel=tank;this.asphalt=capacity;this.save()
  }
- drive(dt:number,speed:number,throttle:number,boost:boolean){
+ drive(dt:number,speed:number,throttle:number,boost:boolean,eco=false){
   if(!this.fuel)return
   // Arcade scale: about three kilometres of cruise per tank.
   const powered=Math.abs(throttle)
   const burn=(speed>.25?speed*.016:0)+.13*powered+(boost?.62:0)
-  this.fuel=Math.max(0,this.fuel-burn*dt)
+  this.fuel=Math.max(0,this.fuel-burn*dt*(eco?.75:1))
   this.elapsed+=dt
   if(!this.fuel||this.elapsed>=3&&burn>0)this.save()
  }

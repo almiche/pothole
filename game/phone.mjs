@@ -21,8 +21,15 @@ try{
  await tap('#tilt')
  for(let i=0;i<7;i++){await sample(0);await page.waitForTimeout(90)}
  assert.equal(await page.locator('#tilt').textContent(),'Tilt on')
- await sample(25)
- assert(await axis()>.45)
+ const hold=async x=>{for(let i=0;i<9;i++){await sample(x);await page.waitForTimeout(55)}}
+ await hold(4)
+ assert.equal(await axis(),0)
+ await hold(12)
+ assert(await axis()>.12&&await axis()<.18)
+ await hold(25)
+ assert(await axis()>.54&&await axis()<.62)
+ await hold(-35)
+ assert(await axis()<-.94)
  await tap('#neutral')
  assert.equal(await axis(),0)
  await tap('#menu')

@@ -13,9 +13,9 @@ function studio(renderer:T.WebGLRenderer) {
   card.quaternion.setFromUnitVectors(new T.Vector3(0,0,1),card.position.clone().normalize().negate())
   room.add(card)
  }
- strip(3,5,3,7,1.8,0xffdbac,5)
+ strip(3,5,3,7,1.8,0xfff6eb,5)
  strip(-5,2,0,2,5,0x9accff,3.6)
- strip(0,4,-5,8,1.1,0xffbd8c,4)
+ strip(0,4,-5,8,1.1,0xffe6d4,4)
  strip(5,1,-1,1.4,4.5,0xd3edff,4.3)
  strip(-1,1,6,1.8,5,0xc4eaff,3)
  const generator=new T.PMREMGenerator(renderer)
@@ -51,6 +51,7 @@ export async function load(name:string) {
     m.envMap=heroProbe;m.envMapIntensity=.47
    }
    if(name.startsWith('montreal')){
+    if(m.name==='sidewalk')m.color.setHex(0xabb7c2)
     // Preserve road maps and sign textures. Keep the environment lookup on hero materials.
     continue
    }
