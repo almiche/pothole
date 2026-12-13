@@ -30,7 +30,7 @@ let heroProbe:T.Texture|undefined
 export const audits:Record<string,Audit>={}
 const loader=new GLTFLoader()
 export async function load(name:string) {
- const result=await loader.loadAsync('./'+name+'.glb?v=arcade2')
+ const result=await loader.loadAsync('./'+name+'.glb?v='+(/^(hatch|van|police-)/.test(name)?'fleet3':'arcade2'))
  const root=result.scene;root.animations=result.animations
  const report=audits[name]={vertices:0,badNormals:0,missing:0,glazing:0,paint:0}
  const handled=new Set<T.Material>()

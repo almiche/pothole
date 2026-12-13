@@ -9,8 +9,8 @@ A masked road crew, a dually and an unexplained stack of duplicate invoices. Dri
 Tap **Play** or press Enter. The truck cruises automatically. Use the menu to change season, music, graphics quality, tilt or automatic throttle.
 
 - Drag from the middle of the steering pad or press either arrow. On a keyboard use A/D or the arrow keys.
-- **GO** or W accelerates. **Brake** or Space stops cruise. Hold the touch brake to reverse, or use S. Press GO to resume.
-- **Boost** or B adds speed. **Drift** or Shift holds a longer slide. Hard steering trims boost speed so the truck can take a corner.
+- Tap **Gas** or W to resume cruise. Hold for full throttle. **Brake** or Space cancels cruise and stops the truck. Once stopped, release and hold **Back** to reverse, or use S.
+- **Boost** or B adds speed. Hard turns drift automatically. Shift extends the slide on a keyboard. Hard steering trims boost speed so the truck can take a corner.
 - Follow the arrow to the yellow parking bay and stop facing east. Press E or **Start job**. **Repair** can take you straight there for the fuel cost of the trip.
 - **Depot** or G takes three seconds to restore the 60 L tank and 1,700 L asphalt load. Boost burns extra fuel. **Reset** or R returns you to the start with your existing supplies.
 - **Briefing** or I opens your current call. Fourteen story calls and four optional goals share a rotating set of four work sites. The holes change when you revisit a site. Retry keeps the same shape. The route, completed surfaces, supplies and respect save in the current browser.
@@ -18,9 +18,11 @@ Tap **Play** or press Enter. The truck cruises automatically. Use the menu to ch
 
 ## Around town
 
-Each story call opens with a three-panel scene. Tap **Skip** or press Escape, Space or Enter. Use **Replay scene** in the menu to see the current one again. The final sequence follows the fourteenth call. Watch for bricks from the city truck, slick loading areas and a visitor from orbit.
+Play opens with a skippable wheel-to-skyline flyover. Replay scene shows the current call’s three story panels, including Lise’s morning bus ride on call one. Tap **Skip** or press Escape, Space or Enter. Use **Replay scene** in the menu to see the current one again. The final sequence follows the fourteenth call. Watch for bricks from the city truck, slick loading areas and a visitor from orbit.
 
-The top arrow tracks the latest SOS. Pull within 16 metres of any stranded resident to read their complaint. Tap their yellow message or press E to stop and help. **Repair** still takes you to the story job. Four roadside jobs rotate independently of the campaign and refresh away from the player. Rush hour brings heavier, slower traffic during each three-minute driving cycle.
+Green pavement chevrons and the SOS arrow follow the street network to the latest call. A translucent green column marks each waiting resident. Pull within 16 metres of any stranded resident to read their complaint. Tap their yellow message or press E to stop and help. **Repair** still takes you to the story job. Four roadside jobs rotate independently of the campaign and refresh away from the player. Rush hour brings heavier, slower traffic during each three-minute driving cycle.
+
+The driving grid compresses downtown Montréal. Try the shorter passages at Square-Victoria, Jeanne-Mance and De La Gauchetière. Look for Humaniti’s hotel bridge between René-Lévesque and Viger, near De Bleury. The Olympic Stadium and Biodôme, Mount Royal, Habitat 67, the Biosphère and Jacques Cartier Bridge are skyline scenery beyond the driving perimeter.
 
 Look for the BIXI kiosk on the right past the first repair bay. Nine stations serve six bike circuits, with individual riders and three road cycling pelotons. Starting positions, colours and pace vary by session. The racks and riders are scenery. The pickup remains the playable vehicle.
 

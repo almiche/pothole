@@ -8,8 +8,8 @@ export function patrol(scene:T.Scene,vehicle:(winter:boolean)=>T.Group){
  const red=new T.MeshBasicMaterial(),blue=new T.MeshBasicMaterial()
  const lights=new T.Group()
  for(const side of [-1,1]){
-  const flash=new T.Mesh(new T.BoxGeometry(.52,.14,.29),side===1?red:blue)
-  flash.position.set(side*.32,1.52,0);lights.add(flash)
+  const flash=new T.Mesh(new T.BoxGeometry(.654,.142,.29),side===1?red:blue)
+  flash.position.set(side*.34,1.55,0);lights.add(flash)
  }
  lamp.position.set(0,2,0);root.add(lamp,lights);root.visible=false;scene.add(root)
  let car:T.Group|undefined,cold=false,age=0,velocity=0,caught=0,distance=0,gap=0,active=false
@@ -56,7 +56,7 @@ export function patrol(scene:T.Scene,vehicle:(winter:boolean)=>T.Group){
   root.position.lerpVectors(a.p,b.p,T.MathUtils.clamp((progress-a.s)/(b.s-a.s),0,1))
   root.position.y=Math.max(.035,root.position.y)
   root.rotation.y=Math.atan2(a.p.x-b.p.x,a.p.z-b.p.z)
-  for(const wheel of wheels)wheel.rotation.x=-progress/.34
+  for(const wheel of wheels)wheel.rotation.x=-progress/wheel.position.y
   caught=gap<6.6?caught+dt:Math.max(0,caught-dt*2)
   if(caught>.84){
    stop('CAUGHT  ·  −3 ♥');sfx('patrol_warning');return true

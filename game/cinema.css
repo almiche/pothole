@@ -1,5 +1,12 @@
 body.cinema>:not(canvas):not(#cinema){display:none!important}
 #cinema{position:fixed;inset:0;z-index:20;background:linear-gradient(#081222 0 4%,transparent 17% 62%,#071222ab 85%,#081222 96%);color:#fffdf3;touch-action:none;font-family:Arial,sans-serif}
+.opening-logo{display:none}
+#cinema.opening{background:linear-gradient(#081222 0 3%,transparent 12% 86%,#081222 97%)}
+#cinema.opening :is(.filmhead b,.filmline,.record){display:none}
+#cinema.opening .impact{font-size:clamp(24px,7.3vmin,76px);white-space:pre;right:9%;top:43%;max-width:38%;line-height:1.02;text-align:center}
+@media(orientation:portrait){#cinema.opening .impact{top:63%;max-width:78%;font-size:9vw}}
+#cinema.opening .filmhead{justify-content:flex-end}
+#cinema.opening .opening-logo{display:block;position:absolute;bottom:8%;left:50%;width:min(67vw,58vh);transform:translateX(-50%);filter:drop-shadow(0 5px 3px #10132677)}
 #cinema[hidden],#cinema [hidden]{display:none!important}
 .filmhead{position:absolute;top:max(12px,env(safe-area-inset-top));left:max(4%,env(safe-area-inset-left));right:max(4%,env(safe-area-inset-right));display:flex;align-items:center;justify-content:space-between;gap:10px}
 .filmhead b,.filmline strong,.record{padding:.36em .75em;background:#ffdf41;color:#101b30;box-shadow:3px 3px #081222;transform:skew(-8deg) rotate(-2deg);font:italic 1000 clamp(13px,2.2vmin,23px)/1.2 Arial;text-transform:uppercase;letter-spacing:.04em}
@@ -13,4 +20,4 @@ body.cinema>:not(canvas):not(#cinema){display:none!important}
 .record{background:#db0046;color:white;position:absolute;top:23%;left:6%}
 #cinema .impact{position:absolute;right:9%;top:30%;transform:rotate(-11deg);font:italic 1000 clamp(30px,7vmin,90px) Arial;color:#ffe354;paint-order:stroke fill;-webkit-text-stroke:.12em #0d1428;text-shadow:.08em .1em #df2649}
 @media(orientation:portrait){.filmline{bottom:calc(9% + env(safe-area-inset-bottom));padding:14px}.filmhead{top:calc(4% + env(safe-area-inset-top))}.filmhead b{max-width:60%}}
-@media(prefers-reduced-motion:no-preference){#cinema .impact{animation:thwack .21s ease-out}@keyframes thwack{from{scale:1.65;opacity:.1}}}
+@media(prefers-reduced-motion:no-preference){#cinema .impact{animation:thwack .21s ease-out}@keyframes thwack{from{scale:1.3;opacity:.88}}}

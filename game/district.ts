@@ -57,6 +57,9 @@ export function district(scene:T.Scene,block:Block){
   for(let i=-21;i<=21;i++){
    add(at(i*11,1.52,1.9),10.96,3.2,.52,0x233b48,yaw)
    add(at(i*11,3.17,1.9),11,.15,.61,orange,yaw,box,lit)
+   if((dx===1&&Math.abs(cz-dx*i*12+93)<101)||
+      (dx===-1&&Math.abs(cz-dx*i*12+51)<23)||
+      (dz===1&&Math.abs(cx+dz*i*12-61)<149))continue
    const h=15+Math.abs(Math.sin(i*97+cx+cz))*41
    add(at(i*12,h/2,22+(i%3)*3),11.6,h,15,[0x755a62,0x45516a,0x354857][Math.abs(i)%3],yaw)
    for(let row=4;row<h;row+=4)add(at(i*12,row,14.41+i%3*3),10,.92,.17,row%12?0x35435a:0xffba79,yaw,box,lit)
@@ -168,7 +171,7 @@ export async function populate(scene:T.Scene){
       const tint=new T.Color([0xff5520,0x228aac,0xed525c,0xf9c328,0xa268cc,0x329d87,0xf6f1d2][i%7])
       for(let n=0;n<c.count;n++){
        const r=c.getX(n),g=c.getY(n),b=c.getZ(n)
-       if((kind===0&&r>g*1.65&&r>.11)||(kind===1&&b>r*1.35&&g>r*1.5))c.setXYZ(n,tint.r,tint.g,tint.b)
+       if((kind===0&&r>.5&&r<.7&&g<.08)||(kind===1&&b>.37&&b<.45&&g>.22&&g<.3))c.setXYZ(n,tint.r,tint.g,tint.b)
       }
      }
     })
@@ -266,7 +269,7 @@ export async function populate(scene:T.Scene){
     car.root.position.copy(r.p)
     if(pose)car.root.position.add(pose.offset)
     car.root.rotation.set(0,r.angle+(pose?.yaw??0),pose?.roll??0,'YXZ')
-    for(const w of car.wheels)w.rotation.x=-r.travel/.34
+    for(const w of car.wheels)w.rotation.x=-r.travel/w.position.y
    }
   }
  }
@@ -292,6 +295,6 @@ export async function populate(scene:T.Scene){
   return team
  }
  return {driver,traffic,pose:impacts.pose,reset:()=>impacts.reset(),
-  vehicles:()=>routes.filter(r=>assignedCars.has(r.id)).map(r=>({id:r.id,x:r.p.x+(impacts.pose(r.id)?.offset.x??0),z:r.p.z+(impacts.pose(r.id)?.offset.z??0),angle:r.angle+(impacts.pose(r.id)?.yaw??0),speed:r.speed,halfLength:r.halfLength,halfWidth:r.halfWidth})),
+  vehicles:()=>routes.filter(r=>assignedCars.has(r.id)).map(r=>({id:r.id,kind:r.kind,x:r.p.x+(impacts.pose(r.id)?.offset.x??0),z:r.p.z+(impacts.pose(r.id)?.offset.z??0),angle:r.angle+(impacts.pose(r.id)?.yaw??0),speed:r.speed,halfLength:r.halfLength,halfWidth:r.halfWidth})),
   rush:()=>density>.5,patrolCar:(winter:boolean)=>models[+winter][2].clone(),change,update,stats:()=>({density,people:animations[active].filter(o=>o.root.visible).length,cars:carPools[active].filter(o=>o.root.visible).length})}
 }

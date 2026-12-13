@@ -1,3 +1,4 @@
+import {opening} from './opening'
 import * as T from 'three'
 import {coffee,receipt,saucer,transit} from './cinemaProps'
 import {chapters} from './storyboard'
@@ -34,6 +35,12 @@ export function createCinema(scene:T.Scene,cast:T.Group[],vehicle:()=>T.Group,hi
  const key=new T.PointLight(0xfff6ec,24,9);key.position.set(2,3.3,3)
  set.add(bus,truck,actors,cup,lid,ufo,pink.g,yellow.g,snow,...shadows,key)
  truck.rotation.y=-pi/2
+ const fly=opening(scene,set,truck)
+ let intro=false
+ const wordmark=document.createElement('img')
+ wordmark.src=new URL('./title/logo.svg',import.meta.url).href
+ wordmark.className='opening-logo';wordmark.alt='Pothole Montréal'
+ root.append(wordmark)
  let finish:(()=>void)|undefined,chapter=0,frame=0,age=0,cued=false
  let previous:boolean[]=[]
  const active=()=>!!finish
@@ -41,6 +48,8 @@ export function createCinema(scene:T.Scene,cast:T.Group[],vehicle:()=>T.Group,hi
  function end(){
   if(!finish)return
   const done=finish;finish=undefined
+  if(intro)fly.end()
+  root.classList.remove('opening')
   scene.remove(set);hide.forEach((o,i)=>o.visible=previous[i])
   root.hidden=true;document.body.classList.remove('cinema')
   actors.clear();truck.clear();hubs.length=0
@@ -54,8 +63,11 @@ export function createCinema(scene:T.Scene,cast:T.Group[],vehicle:()=>T.Group,hi
   const cue=({truck:'pickup_start',phone:'door',crew:'patch_clean',fall:'boost',landing:'suspension',ice:'skid',clear:'search_clear'} as Record<string,string>)[shot]
   if(cue)sfx(cue)
  }
- function start(turn:number,done:()=>void){
+ function start(turn:number,done:()=>void,flyover=false){
   if(active())return
+  intro=flyover;set.position.z=intro?-3.5:3.6
+  root.classList.toggle('opening',intro)
+  cam.far=400;cam.near=.045
   chapter=turn&&turn%finale===0?finale:turn%finale
   finish=done;frame=age=0
   previous=hide.map(o=>o.visible);hide.forEach(o=>o.visible=false)
@@ -65,7 +77,8 @@ export function createCinema(scene:T.Scene,cast:T.Group[],vehicle:()=>T.Group,hi
   scene.add(set)
   find('b').textContent=chapter===finale?'FIN  /  Dossier fermé':String(chapter+1).padStart(2,'0')+'  /  '+title(chapter)
   document.body.classList.add('cinema');root.hidden=false;skip.focus({preventScroll:true})
-  cut()
+  if(intro){fly.start();punch.hidden=true;wordmark.style.opacity='0'}
+  else cut()
  }
  function play(turn:number,done:()=>void){
   const key='pothole.film.v1'
@@ -87,7 +100,7 @@ export function createCinema(scene:T.Scene,cast:T.Group[],vehicle:()=>T.Group,hi
   if(age>=duration){
    age-=duration
    if(++frame===shots){end();return}
-   cut()
+   if(!intro)cut()
   }
  }
  function render(){
@@ -102,6 +115,14 @@ export function createCinema(scene:T.Scene,cast:T.Group[],vehicle:()=>T.Group,hi
   }
   progress.forEach((p,i)=>p.style.setProperty('--fill',(i<frame?100:i>frame?0:100*age/duration)+'%'))
   for(const o of set.children)o.visible=false
+  if(intro){
+   const time=duration*frame+age
+   fly.render(reduced?[.93,4.55,9.1][frame]:time,cam,reduced)
+   ground(truck,1)
+   punch.hidden=reduced||time<1.28||time>2.38;punch.textContent='TBNK !\nCallisse !'
+   wordmark.style.opacity=String(smoothstep(time,7.76,8.29))
+   return cam
+  }
   key.visible=true
   function ground(o:T.Object3D,i:number){
    const s=shadows[i];s.visible=true;s.position.copy(o.position);s.position.y=.032

@@ -1,3 +1,7 @@
+import {skyline} from './landmarks'
+import {humaniti} from './humaniti'
+import {stations,metro} from './metro'
+import {fitGame} from './viewport'
 import {cycling} from './cycling'
 import {createGarage} from './garage'
 import {missions} from './missionPack'
@@ -24,6 +28,7 @@ import R from '@dimforge/rapier3d-compat'
 import data from './world.json'
 import rig from './dually-meters.json'
 
+fitGame()
 const V=T.Vector3,Q=T.Quaternion,up=new V(0,1,0),nose=new V(0,0,-1)
 const el=(id:string)=>document.getElementById(id)!
 const vec=(p:{x:number,y:number,z:number})=>new V(p.x,p.y,p.z)
@@ -67,10 +72,16 @@ const params=new URLSearchParams(location.search),proxy=params.has('proxy')
 const [town,truck,worker,tool]=await Promise.all(['montreal',proxy?'proxy':'truck','crew','tamper'].map(load))
 const player=new T.Group()
 scene.add(player,tool);tool.position.copy(at(-90,-11.5));tool.rotation.y=-Math.PI/2
+const replaced=[...stations,'Solar_Fins.002','Pole_victoria','rue du Square-Victoria']
 function placeTown(city:T.Group,crew:T.Group){
  // Browser GLBs and boxes already use east +X and north -Z.
  crew.position.copy(at(-89,-11.5));crew.rotation.y=-Math.PI*.68
  city.getObjectByName('Ramp_and_landing')?.removeFromParent()
+ for(const prefix of ['','Courbe_','Snow_']){
+  for(const name of replaced)city.getObjectByName(prefix+name)?.removeFromParent()
+  const square=city.getObjectByName(prefix+'Square_Victoria')
+  if(square){square.scale.x*=.38;square.position.x=square.position.x*.38+4}
+ }
  scene.add(city,crew);city.updateMatrixWorld(true)
 }
 placeTown(town,worker)
@@ -85,9 +96,12 @@ function solid(p:T.Vector3,size:T.Vector3,q=new Q(),body?:R.RigidBody){
 // Thin paint, snow, street signs and the crew are decorative. No chassis contact.
 const road=new Set<number>()
 for(const item of data.boxes){
- if(item.id==='Ramp')continue
+ if(item.id==='Ramp'||replaced.includes(item.id))continue
+ const park=item.id.startsWith('tree(60,')||item.id==='monument60'
  const q=new Q().setFromEuler(new T.Euler(...item.rotationXYZ as [number,number,number]))
- const c=solid(new V(...item.center),new V(...item.halfExtents).multiplyScalar(2),q)
+ const center=new V(...item.center),half=new V(...item.halfExtents)
+ if(park){center.x=center.x*.38+4;half.x*=.38}
+ const c=solid(center,half.multiplyScalar(2),q)
  road.add(c.handle)
 }
 const lights=district(scene,(p,size,q)=>{road.add(solid(p,size,q).handle)})
@@ -96,6 +110,8 @@ const population=await populate(scene)
 const cyclists=cycling(scene)
 const pursuit=patrol(scene,population.patrolCar)
 const street=dress(scene,(p,size)=>{road.add(solid(p,size).handle)})
+const foundation=(p:T.Vector3,s:T.Vector3)=>{road.add(solid(p,s).handle)}
+const metroSeason=metro(scene,foundation),hotelSnow=humaniti(scene,foundation),distantSeason=skyline(scene,foundation)
 const openingBlock=installMontreal(scene)
 street.season(false)
 // A posed sidewalk cameo, separate from the runtime crowd rig.
@@ -160,7 +176,7 @@ async function season(value:boolean){
   await population.change(value)
   powder!.root.visible=value
   scene.background=new T.Color(value?0xafc3da:0x9abac7)
-  street.season(value);openingBlock.season(value);placeNeighbours(value);sun.intensity=value?1.06:1.7;look.rim.intensity=value?.52:.86;skyLight.color.setHex(value?0xbdd0ff:0xe6f3ff)
+  metroSeason(value);hotelSnow.visible=value;distantSeason(value);street.season(value);openingBlock.season(value);placeNeighbours(value);sun.intensity=value?1.06:1.7;look.rim.intensity=value?.52:.86;skyLight.color.setHex(value?0xbdd0ff:0xe6f3ff)
   depth=0
   winter=value;town.visible=worker.visible=summer.model.visible=!value
   cold.city.visible=cold.crew.visible=cold.vehicle.model.visible=value
@@ -195,6 +211,7 @@ const props=[[-75,3],[-70,3],[-65,3],[2,-10],[9,-10],[97,-3],[144,5],[152,5],[-2
  return {body,home,obj,col,heavy,cool:0}
 })
 const touch=controls(()=>{el('options').hidden=true;if(!job.locked())void runLane(4)})
+let brakeDown=false,reverseReady=false
 let clock=0,jumpDelay=0,edgeDelay=0,revTime=0,manualReady=true,autoJob=false
 let peak=0,landTime=0,landDistance=0,airStart=new V()
 const keys=new Set<string>(),held=(...codes:string[])=>codes.some(k=>keys.has(k)||touch.active(k))
@@ -207,7 +224,7 @@ function reset(x=-104,z=-6,yaw=-Math.PI/2,v=0){
  chassis.setTranslation(at(x,z,.07),true);chassis.setRotation(new Q().setFromAxisAngle(up,yaw),true)
  sync();chassis.setLinvel(front.clone().multiplyScalar(v),true);chassis.setAngvel(zero,true)
  steer=spin=boost=cool=air=crash=speed=slip=drift=contact=ice=snow=maxAir=peakSlip=hits=0;boosted=landed=false
- armed=false;jumpDelay=edgeDelay=peak=landTime=revTime=0;autoJob=false;touch.clear();grips.fill(1);travel.fill(0);depth=0
+ brakeDown=reverseReady=false;armed=automatic&&v>0;jumpDelay=edgeDelay=peak=landTime=revTime=0;autoJob=false;touch.clear();grips.fill(1);travel.fill(0);depth=0
  for(const p of props){p.body.setTranslation(p.home,true);p.body.setRotation(new Q(),true);p.body.setLinvel(zero,true);p.body.setAngvel(zero,true);p.cool=0}
  cameraDir.copy(front)
 }
@@ -260,7 +277,8 @@ function film(replay=false,opening=false){
   stamp=performance.now();acc=0
   if(params.has('check'))draw()
  }
- if(replay)cinema.start(turn,resume)
+ if(opening)cinema.start(turn,resume,true)
+ else if(replay)cinema.start(turn,resume)
  else cinema.play(turn,resume)
 }
 el('replay').onclick=()=>{if(!job.locked()&&!busy){film(true);draw()}}
@@ -348,8 +366,12 @@ function tick(){
  }
  const empty=supplies.fuel<=0
  const braking=held('Space')||service>0
- revTime=touch.active('Space')&&forward<.65?revTime+dt:0
- const reversing=revTime>.31
+ const pressed=touch.active('Space')
+ if(!brakeDown)reverseReady=pressed&&speed<.7
+ brakeDown=pressed
+ if(!pressed||held('KeyW','ArrowUp')||service>0)reverseReady=false
+ revTime=reverseReady?revTime+dt:0
+ const reversing=revTime>.38
  const turn=clamp(+held('KeyD','ArrowRight')-+held('KeyA','ArrowLeft')+touch.axis(),-1,1)
  const brake=braking&&!reversing,hand=held('ShiftLeft','ShiftRight')
  if(!empty&&held('KeyB')&&manualReady&&cool<=0&&!braking){
@@ -359,9 +381,10 @@ function tick(){
  }
  if(!held('KeyB'))manualReady=true
  const reverse=held('KeyS','ArrowDown')||reversing,gas=held('KeyW','ArrowUp')
+ touch.endTick()
  const blocked=empty||autoJob||edgeDelay>0||busy||service>0
  if(blocked||braking||reverse)armed=false
- else if(gas||Math.abs(turn)>.15)armed=automatic
+ else if(gas)armed=automatic
  steer+=clamp(turn-steer,-dt*8,dt*8)
  const cruise=clamp((23-6*steer*steer-forward)*.2+.36,0,1)
  const pedal=blocked||brake?0:reverse?-1:gas?1:armed?cruise:0
@@ -533,7 +556,7 @@ function draw(){
  lights(clock);population.update(driveTime,player.position,job.locked())
  const aimFov=(cam.aspect<.8?71:57)+(job.locked()?0:clamp(speed*.18,0,6)+(boost>0?3:0))
  cam.fov=job.locked()?aimFov:T.MathUtils.lerp(cam.fov,aimFov,.14);cam.updateProjectionMatrix()
- el('brake').textContent=revTime>.3?'REV':speed<.7?'BACK':'BRAKE'
+ el('brake').textContent=revTime>.38?'REV':speed<.7&&(!brakeDown||reverseReady)?'BACK':'BRAKE'
  el('turbo').textContent=cool>0?cool.toFixed(1)+' s':'BOOST'
  if(winter)powder!.flush()
  current.hubs.forEach((h,i)=>{
@@ -606,7 +629,11 @@ function animate(now:number){
  }
  draw();requestAnimationFrame(animate)
 }
-if(params.has('check'))Object.assign(window,{drive:{cyclists:cyclists.states,vehicles:population.vehicles,garage,story,tickets:job.sos.tickets,cinema,supplies,campaign,pursuit,audioStats,counts:()=>instanceCounts(scene,cam),audits,reset,season,runLane,step(n:number,render=true){
+if(params.has('check'))Object.assign(window,{drive:{inspect(eye:number[],aim:number[]){
+ const c=new T.PerspectiveCamera(51,innerWidth/innerHeight,.06,720)
+ c.position.set(...eye as [number,number,number]);c.lookAt(new V(...aim))
+ street.follow(player.position,c.position);look.render(c)
+},cyclists:cyclists.states,vehicles:population.vehicles,garage,story,tickets:job.sos.tickets,cinema,supplies,campaign,pursuit,audioStats,counts:()=>instanceCounts(scene,cam),audits,reset,season,runLane,step(n:number,render=true){
  for(let i=0;i<n;i++){if(cinema.active())cinema.advance(dt);else if(!campaign.paused()&&!garage.paused())tick()}
  if(render)draw()
  const tail=current.model.getObjectByName('Tailgate')!.getWorldPosition(new V())

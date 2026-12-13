@@ -11,7 +11,7 @@ export function mountTitle(onStart: (sound: boolean) => void): void {
         display:flex; flex-direction:column; align-items:center;
         padding:calc(env(safe-area-inset-top) + 5vh) 0 calc(env(safe-area-inset-bottom) + 5vh);
         background:linear-gradient(#03142199,transparent 39%,transparent 63%,#031421bc);
-        user-select:none; -webkit-user-select:none; touch-action:manipulation;
+        user-select:none; -webkit-user-select:none; touch-action:none;
       }
       #ph-title img {
         display:block; width:min(94vw,72vh,580px); aspect-ratio:860/397;

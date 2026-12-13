@@ -271,7 +271,8 @@ export async function installRepair({cone,garage,driver,campaign,supplies,scene,
   if(!moving()||!(e.target instanceof HTMLCanvasElement))return false
   if(owner!==-1&&owner!==e.pointerId)return false
   if(e.pointerType==='touch'&&owner===-1&&e.type!=='pointerdown')return false
-  ray.setFromCamera(new T.Vector2(e.clientX/innerWidth*2-1,1-e.clientY/innerHeight*2),cam)
+  const view=document.body.getBoundingClientRect()
+  ray.setFromCamera(new T.Vector2((e.clientX-view.left)/view.width*2-1,1-(e.clientY-view.top)/view.height*2),cam)
   const hit=ray.intersectObject(field.mesh)[0]?.point??ray.ray.intersectPlane(plane,tip)
   if(!hit)return false
   const x=hit.x-site.position.x,z=hit.z-site.position.z

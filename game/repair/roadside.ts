@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {guidance} from './guidance'
 import {Patch} from './surface'
 
 const calls=[
@@ -22,6 +23,7 @@ const stretches=[
 type Cast=(n:number,winter:boolean)=>T.Group
 export function roadside(scene:T.Scene,driver:Cast){
  const root=new T.Group();scene.add(root)
+ const guide=guidance(root)
  let serial=0,winter=false
  function pick(slot:number,other=-1){
   const which=other<0?Math.floor(Math.random()*2):1-other
@@ -36,11 +38,11 @@ export function roadside(scene:T.Scene,driver:Cast){
   patch.mesh.position.set(p.x,.007,p.z);scene.add(patch.mesh)
   const group=new T.Group();root.add(group)
   group.position.set(p.x,0,p.z)
-  return {...p,patch,slot,group,serial:++serial,renew:0,call:slot}
+  return {...p,patch,slot,group,marker:guide.beacon(),serial:++serial,renew:0,call:slot}
  })
  function dress(t:typeof tickets[number]){
   const car=driver(t.call,winter)
-  t.group.clear();t.group.add(car)
+  t.group.clear();t.group.add(car,t.marker)
  }
  const offset=Math.floor(Math.random()*calls.length)
  for(const t of tickets){t.call=(t.slot+offset)%calls.length;dress(t)}
@@ -80,15 +82,17 @@ export function roadside(scene:T.Scene,driver:Cast){
   notice.hidden=hidden||!latest
   for(const t of tickets){
    t.group.visible=!t.renew&&t.group.position.distanceToSquared(p)<11664
+   t.marker.visible=!hidden
    if(t.group.visible)t.group.children[0].getObjectByName('hazards')!.visible=time%1<.52
   }
+  const path=guide.route(p,front,notice.hidden||near?undefined:latest.group.position,time)
   if(notice.hidden)return
-  const dir=latest.group.position.clone().sub(p)
+  const dir=path?.direction??latest.group.position.clone().sub(p)
   const angle=Math.atan2(dir.dot(right),dir.dot(front))
   notice.querySelector('span')!.style.transform='rotate('+(angle-Math.PI/2)+'rad)'
   notice.disabled=!near
   const {name,line,goal,title}=describe(latest)
-  notice.querySelector('strong')!.textContent=near?name+' · '+line:(rush?'RUSH HOUR':'SOS')+' · '+name+' · '+Math.round(dir.length())+' m'
+  notice.querySelector('strong')!.textContent=near?name+' · '+line:(rush?'RUSH HOUR':'SOS')+' · '+name+' · '+Math.round(path?.distance??dir.length())+' m'
   notice.querySelector('small')!.textContent=near?'Help [E] · '+goal:title
  }
  return {root,tickets,update,draw,notice,near:()=>near,describe}

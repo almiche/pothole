@@ -205,12 +205,13 @@ export function dress(scene:T.Scene,solid:Solid){
  arcade(106.4,-46,pi/2,7,0,6)
  arcade(133.8,-47,-pi/2,4,3,1.5,false)
  arcade(133.8,-22,-pi/2,2,6);arcade(133.8,-71,-pi/2,2,2)
- arcade(-30,16.8,pi,4,3,6);arcade(-27,-16.8,0,4,0)
+ arcade(-38,16.8,pi,2,3,6);arcade(-27,-16.8,0,4,0)
  arcade(86,-17.1,0,4,3,2,false)
- arcade(64,16.85,pi,6,1,5);arcade(133.8,45,-pi/2,6,3)
+ arcade(84,16.85,pi,5,1,5);arcade(133.8,55,-pi/2,5,3)
  arcade(106.4,-137,pi/2,6,6)
- arcade(171,-76.2,pi,7,2);arcade(183,-16.9,0,9,4)
- arcade(-60,78.3,0,9,6);arcade(87,78.3,0,4,0)
+ arcade(154,-76.2,pi,3,2);arcade(205,-76.2,pi,5,2)
+ arcade(154,-16.9,0,3,4);arcade(205,-16.9,0,5,4)
+ arcade(-60,78.3,0,9,6);arcade(86,78.3,0,5,0)
  // Compressed downtown blocks. Local Z points out through the storefront.
  function lettering(text:string,y:number,width:number,base='#172a3b',height=.94){
   const face=batch(pane,new T.MeshBasicMaterial({map:texture(1024,128,c=>{
@@ -226,7 +227,7 @@ export function dress(scene:T.Scene,solid:Solid){
   put(frost,0,h+.21,.02,w+.32,.16,.6,0xe7f1ff)
  }
  // Viger. A suspended multicolour glass screen above recessed entry bays.
- frame(41,78.35,0)
+ frame(181,78.35,0)
  podium(54,15,6,0x193145)
  const spectrum=[0x20a689,0xf8cd32,0xf37c24,0xd34152,0xa72c72,0x5f6099,0x46b5c8,0x91c97d]
  for(let i=0;i<27;i++){
@@ -282,9 +283,41 @@ export function dress(scene:T.Scene,solid:Solid){
    if(i%3===0)put(post,3.1*i,.61,0,.15,1.08,.15,ink)
   }
  }
- for(const [x,z,yaw,label] of [[-7,80,pi,'AV. VIGER O.'],[7,-14,pi/2,'RUE DE BLEURY'],[-7,-78,0,'STE-CATHERINE O.'],[-8,14,pi/2,'RENÉ-LÉVESQUE O.']] as const){
+ for(const [x,z,yaw,label] of [[-7,80,pi,'AV. VIGER O.'],[131,-14,pi/2,'RUE DE BLEURY'],[-7,-78,0,'STE-CATHERINE O.'],[-8,14,pi/2,'RENÉ-LÉVESQUE O.']] as const){
   frame(x,z,yaw);put(post,0,1.97,0,.107,3.82,.107,ink)
   lettering(label,3.43,3.27,'#114459',.55)
+ }
+ // Narrower connecting streets cross the raised blocks. Local -Z runs
+ // from the start of the approach to the far curb.
+ function link(x:number,z:number,yaw:number,length:number,width:number){
+  frame(x,z,yaw)
+  put(box,0,.163,-length/2,width,.02,length,0x414452)
+  put(frost,0,.178,-length/2,width,.01,length,0x8392a4)
+  for(const side of [-1,1]){
+   put(box,side*(width/2-.33),.19,-length/2,.094,.01,length,0xe2dccd)
+   for(let j=0;j<7;j++)put(box,(j-3)*1.21,.2,side===1?-1.53:-length+1.53,.64,.01,2.45,0xe1e0d6)
+  }
+  for(let j=6;j<length-4;j+=5.3)put(box,0,.19,-j,.15,.012,2.5,0xe6bb52)
+ }
+ link(176,-12.8,0,67.5,10)
+ link(54,82.1,0,69.3,10)
+ link(129.9,24,-pi/2,101.2,9.6)
+ // Paired street blades at the corners, readable in both driving directions.
+ for(const [x,z,across,along] of [
+  [-120,0,'RENÉ-LÉVESQUE O.','PEEL'],[0,0,'RENÉ-LÉVESQUE O.','ROBERT-BOURASSA'],
+  [120,0,'RENÉ-LÉVESQUE O.','DE BLEURY'],[240,0,'RENÉ-LÉVESQUE O.','SAINT-URBAIN'],
+  [0,-90,'SAINTE-CATHERINE O.','ROBERT-BOURASSA'],[120,-90,'SAINTE-CATHERINE O.','DE BLEURY'],
+  [176,-90,'SAINTE-CATHERINE O.','JEANNE-MANCE'],[240,-90,'SAINTE-CATHERINE O.','SAINT-URBAIN'],
+  [0,-180,'DE MAISONNEUVE O.','ROBERT-BOURASSA'],[120,-180,'DE MAISONNEUVE O.','DE BLEURY'],
+  [120,24,'DE LA GAUCHETIÈRE O.','DE BLEURY'],[120,90,'VIGER O.','DE BLEURY'],
+  [54,90,'VIGER O.','DU SQUARE-VICTORIA'],[0,90,'VIGER O.','ROBERT-BOURASSA']
+ ] as const){
+  const px=x+(x===54||x===176||x===0?6.45:10.6),pz=z+(z===90?-8.55:z===0?13.55:z===24?5.6:10.6)
+  frame(px,pz);put(post,0,1.83,0,.098,3.65,.098,ink)
+  for(let i=0;i<4;i++){
+   frame(px,pz,i*pi/2)
+   lettering(i%2?across:along,i%2?3.64:3.05,3.72,'#184254',.55)
+  }
  }
  // Across Viger, the southern blocks and service garage face the avenue.
  for(const x of [-59,58,180]){
@@ -317,6 +350,11 @@ export function dress(scene:T.Scene,solid:Solid){
    c.fillRect(i*83%512,Math.floor(Math.sin(i*7)*253)+256,1.6,1.6)
   }
  })}))
+ function cleared(x:number,z:number){
+  return (Math.abs(x+19)<6&&z>10&&z<19)||(Math.abs(x-15)<6&&z< -96&&z> -111)||
+   (Math.abs(x-176)<7&&z<0&&z>-88)||(Math.abs(x-54)<8&&z>0&&z<90)||
+   (x>120&&x<240&&Math.abs(z-24)<7)||(Math.abs(x-139)<7&&z< -96&&z> -112)
+ }
  // Fixtures along both sides of every block.
  for(const b of map.boxes.filter(b=>b.id.startsWith('Curb'))){
   const [x,,z]=b.center,[w,,d]=b.halfExtents
@@ -338,12 +376,14 @@ export function dress(scene:T.Scene,solid:Solid){
    for(let j=0;j<=slots;j++){
     const along=(j/slots*2-1)*reach
     const px=streetX?x+along:x+sign*(w-.42),pz=streetX?z+sign*(d-.42):z+along
+    if(cleared(px,pz))continue
     if(Math.abs(px+90)<3&&Math.abs(pz-12)<2)continue
     frame(px,pz,streetX?(sign>0?0:pi):sign*pi/2)
     lamp()
     if(j===slots)continue
     const a=along+reach/slots
     const tx=streetX?x+a:x+sign*(w-.94),tz=streetX?z+sign*(d-.94):z+a
+    if(cleared(tx,tz))continue
     if((Math.abs(tx-130)<4&&tz>-64&&tz< -30)||(tz> -104&&tz< -96&&tx< -10))continue
     frame(tx,tz,streetX?(sign>0?0:pi):sign*pi/2)
     if(j%3===1)bench();else tree(Math.abs(Math.floor(tx+tz)))
@@ -365,7 +405,7 @@ export function dress(scene:T.Scene,solid:Solid){
  }
  signal(109,-77,0);signal(131,-16,pi)
  for(const x of [-9,107,228])signal(x,-14,-pi/2)
- for(const x of [-81,-35,31,75,169]){
+ for(const x of [-81,-35,31,75,160]){
   frame(x,14.35)
   put(post,0,.68,0,.45,1.03,.45,0xc42d27)
   put(post,0,1.08,0,.51,.13,.51,0xffaf34)

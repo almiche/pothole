@@ -130,6 +130,9 @@ export class Snowpack{
     const racks=horizontal?stations.filter(([,sz])=>Math.abs(cz+1.95-sz)<2.3):[]
     this.patches.push(new Drift(cx,cz,horizontal,l,3.9,Math.ceil(l/.38),26,(s,t)=>{
      let gap=horizontal&&Math.abs(cz+1.95-13)<1?smoothstep(Math.abs(cx+s+90),2,5):1
+     if(horizontal&&z>0)gap=Math.min(gap,smoothstep(Math.abs(cx+s-54),5.4,7))
+     if(horizontal&&z<0&&z>-90)gap=Math.min(gap,smoothstep(Math.abs(cx+s-176),5.4,7))
+     if(!horizontal&&x>130)gap=Math.min(gap,smoothstep(Math.abs(cz+s-24),5,7))
      for(const [sx] of racks)gap=Math.min(gap,smoothstep(Math.abs(cx+s-sx),4.55,6.35))
      const edge=smoothstep(Math.min(s,l-s),0,3)*smoothstep(Math.min(t,3.9-t),0,.54)
      const centre=1.95+.28*swell(s+seed,0)

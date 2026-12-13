@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import {roundel} from './metro'
 import iron from './iron.json'
 
 // Each half-block has one opaque atlas batch and a separate snow cap batch.
@@ -38,7 +39,7 @@ function paint(){
  word('DÉPANNEUR',544,348,76,302)
  rect(704,256,320,128,'#086360');word('BAGELS',864,349,79,290)
  rect(384,384,256,128,'#122139');word('OUVERT',512,466,53,234,'#ffad65')
- rect(640,384,384,128,'#164676');word('MÉTRO  →',832,472,69,360,'white')
+ rect(640,384,384,128,'#131f2c');roundel(c,640,384,128);word('MÉTRO',896,470,65,232,'white')
  rect(768,0,128,192,'#ab3035');word('DÉP',832,114,95,119);word('7 h – 23 h',832,169,40,115)
  rect(896,0,128,192,'#086360');word('BAGEL',960,114,81,119);word('AU FOUR',960,169,39,115)
  const tex=new THREE.CanvasTexture(sheet);tex.colorSpace=THREE.SRGBColorSpace;tex.anisotropy=4
