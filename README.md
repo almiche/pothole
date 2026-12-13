@@ -14,7 +14,9 @@ Tap **Play** or press Enter. The truck cruises automatically. Use the menu to ch
 - Follow the arrow to the yellow parking bay and stop facing east. Press E or **Start job**. **Repair** can take you straight there for the fuel cost of the trip.
 - **Depot** or G takes three seconds to restore the 60 L tank and 1,700 L asphalt load. Boost burns extra fuel. **Reset** or R returns you to the start with your existing supplies.
 - **Briefing** or I opens your current call. Fourteen story calls and four optional goals share a rotating set of four work sites. The holes change when you revisit a site. Retry keeps the same shape. The route, completed surfaces, supplies and respect save in the current browser.
-- Patrols start automatically on calls 3, 6, 9 and 13 and after roadside work if you have enough fuel. Build a lead of 40 metres and keep driving, or sustain a smaller lead over a longer route. Capture costs three respect and sends you to the depot. Try **Patrol run** in the menu.
+- Patrols start automatically on calls 3, 6, 9 and 13 and after roadside jobs if you have enough fuel. The patrol can catch you at cruising speed. Build a 55 m lead for 1.35 seconds and cover at least 155 m. Try **Patrol run** in the menu.
+- Tap **Tar** or press X on the road to drop a slick behind the truck. Each drop uses 45 L of asphalt. You get two per chase with five seconds between drops. Watch the rear view for a skid and boost away.
+- Capture costs three respect. At City Hall, tap **Break** or press Space on green to leave a small pothole and recover one respect per strike. After three cuts, follow **Lead** to a witness. M. Quota, Mme Flash, the Baron du sel and La Signataire each have a different racket. Earn silver or better and meet the witness’s target for 12 bonus REP. Pending leads survive a reload.
 
 ## Around town
 
@@ -32,11 +34,11 @@ Open **Garage** in the menu to visit the shop. You can also drive to the depot a
 
 ## Repair
 
-The 75-second clock begins after the crew places the cones. Night shift adds ten seconds. Drag on the street to aim and work, or move with WASD and the arrows and hold Space. Touch controls also work without dragging.
+The 75-second clock starts when the cones are in place. Night shift adds ten seconds.
 
-1. Sweep through the debris with the blower.
-2. Pour in short passes. Blue needs more mix, green is level and orange will leave a bump. **Skim** or X recovers 80% of loose excess near the cursor. An emergency refill costs ten seconds. Tap **Refill** or press F.
-3. Use **Tamp** or Q. Tap the surface or hit Space on the lime pulse. Every third consecutive accurate hit on loose mix adds two seconds. Switch back with **Fill** or Q.
+1. Sweep debris with a finger, the mouse or the blower controls. On a keyboard, hold Space and aim with WASD or the arrows.
+2. Each hole splits into four to eight pockets. Hold **Load**, Space or the highlighted pocket and release when the white marker reaches green. A short pour needs a top-up. Orange means a bump. **Skim** or X recovers 80% of the excess before compaction. **Refill** or F costs ten seconds.
+3. The tamper moves to each pocket automatically. Tap **Hit** or press Space on green to pack it in one strike. Misses need extra hits. **Tamp** and **Fill** or Q switch tools manually. Every third consecutive accurate load or hit adds up to two seconds. Gold with a streak at least as long as the pocket count pays four extra REP.
 4. Tap **Finish** or press Enter to watch the road test. The car responds to the same surface you built. Your grade combines coverage, flatness, compaction and the deadline. Retry with R or advance with Enter.
 
 ## Phone steering
@@ -48,7 +50,7 @@ In the menu, tap **Enable tilt**, grant permission if prompted and hold the phon
 Use Node.js 24. From `game/`, run `npm ci` and `npm run dev`. Run `npm run build` for a type-checked production build. Assets resolve relative to the deployment directory.
 
 - Run `node --experimental-transform-types geometry.mjs` to check 256 generated basins, saved geometry, material conservation and suspension. Run `node controls.test.mjs` for the standalone input checks.
-- Install Chromium with `npx playwright install chromium` and serve the build with `npx vite preview --port 4196`. From another terminal in `game/`, run `node test.mjs`, `node verify.mjs`, `node turns.mjs`, `node quality.mjs`, `node sequence.mjs`, `node route.mjs`, `node phone.mjs`, `node playtest.mjs`, `node slide.mjs`, `node cinema.mjs`, `node incidents.mjs`, `node campaign-check.mjs`, `node traffic-check.mjs` and `node cycling-check.mjs`. The browser checks can also target a deployed build using a `SITE` URL with its trailing slash. Motion events in these checks are simulated.
+- Install Chromium with `npx playwright install chromium` and serve the build with `npx vite preview --port 4196`. From another terminal in `game/`, run `node test.mjs`, `node verify.mjs`, `node turns.mjs`, `node quality.mjs`, `node sequence.mjs`, `node repair-check.mjs`, `node repair-check.mjs --lead`, `node pursuit-check.mjs`, `node route.mjs`, `node phone.mjs`, `node playtest.mjs`, `node slide.mjs`, `node cinema.mjs`, `node incidents.mjs`, `node campaign-check.mjs`, `node traffic-check.mjs` and `node cycling-check.mjs`. The browser checks can also target a deployed build using a `SITE` URL with its trailing slash. Motion events in these checks are simulated.
 
 ## City references
 

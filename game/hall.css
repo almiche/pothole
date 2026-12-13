@@ -1,0 +1,14 @@
+body.duty>:not(canvas):not(#duty){display:none!important}
+#duty{position:fixed;inset:0;z-index:20;color:#fff7e4;text-align:center;background:linear-gradient(#06142877,transparent 25% 60%,#09152366)}
+#chargeSheet,#duty section{position:absolute;left:50%;transform:translateX(-50%) skew(-4deg);border:3px solid #080e1a;border-radius:12px;box-shadow:4px 5px #080e1a}
+#chargeSheet{top:var(--top);padding:9px 16px;font:italic 950 clamp(12px,3vmin,19px) Arial;color:#10243a;background:#ffda53;width:max-content;max-width:90vw}
+#duty section{bottom:var(--bottom);background:#0a1d32f7;padding:12px 15px;width:min(570px,92vw)}
+#duty strong,#duty span{display:block;line-height:1.22}
+#duty strong{font:italic 900 clamp(16px,3.6vmin,23px) Arial}
+#duty span{margin:4px 0 8px;color:#b3e6ff}
+#dutyBar{position:relative;height:16px;background:#f56e35;border-radius:9px;margin:10px auto;width:94%}
+#dutyBar i{position:absolute;top:0;height:100%;width:23.4%;background:#76ff81}
+#dutyBar b{position:absolute;top:-5px;width:9px;height:26px;transform:translateX(-50%);border:2px solid #081221;border-radius:6px;box-shadow:none;padding:0;background:#fff}
+#duty button{min-height:48px;min-width:55%;border-radius:10px;background:#e6ff5c;color:#102239;font:italic 1000 18px Arial;transform:none}
+#duty button:disabled{background:#ffb54d}
+@media(max-height:445px){#duty section{padding:7px 14px}#duty span{font-size:12px}#dutyBar{margin:7px auto}#duty button{min-height:44px}}

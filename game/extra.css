@@ -64,9 +64,19 @@ body:not(.working) #job aside{top:calc(var(--top) + 110px)}
 .working:has(.burst):after{content:'';position:fixed;inset:0;pointer-events:none;z-index:1;background:repeating-conic-gradient(from 16deg,transparent 0deg 8deg,#ffea92bd 8.2deg 8.7deg,transparent 8.9deg 13deg);mask-image:radial-gradient(ellipse,transparent 52%,#000 87%)}
 @keyframes kick{from{scale:.57;opacity:.25}70%{scale:1.18}to{scale:1}}
 @media (prefers-reduced-motion:reduce){#job .burst,#job em{animation:none}.working:has(.burst):after{display:none}}
-@media(max-width:675px){#job #progress{top:calc(var(--top) + 77px);font-size:11px;line-height:24px;min-width:120px}#job .burst{top:17%}}
+@media(max-width:675px){#job #progress{top:calc(var(--top) + 98px);font-size:11px;line-height:24px;min-width:120px}#job .burst{top:17%}}
 @media(max-height:450px){#job #progress{top:var(--top);min-width:107px;line-height:22px;font-size:10px}#job aside{font-size:10px}#job strong{font-size:12px}#job em{top:30%}}
 #pursuit{position:fixed;top:var(--top);z-index:3;left:50%;transform:translateX(-50%) skew(-6deg);font:900 italic 14px Arial;background:#0c1c33ef;color:white;border-left:7px solid #f34042;border-right:7px solid #258aff;padding:8px 12px;pointer-events:none;white-space:nowrap}
+#pedals #tar{position:absolute;bottom:calc(100% + 14px);left:0;width:calc(var(--key) - 6px);height:46px;color:#102537;background:#ffbb3b;border-radius:14px;font-size:13px}
+#pedals #tar[hidden]{display:none}
+#pedals #tar:disabled{background:#202939;color:#e0e2ed}
+.chasing #pedals #turbo{width:var(--key)}
+#rearView{position:fixed;left:50%;transform:translateX(-50%);top:calc(var(--top) + 43px);width:min(31vw,238px);height:min(19vh,90px);pointer-events:none;z-index:2;outline:3px solid #0e1629;box-shadow:0 5px 0 #ef444d}
+.chasing :is(#park,#reset,#order,#incident){display:none!important}
+@media(orientation:portrait){
+ #rearView{top:calc(var(--top) + 222px);width:46vw;height:74px}
+ .chasing #pursuit{top:calc(var(--top) + 170px)}
+}
 #pursuit.close{background:#c3292e}
 @media(max-width:760px){#pursuit{top:calc(var(--top) + 185px);font-size:12px}}
 @media(max-height:420px) and (max-width:760px){#pursuit{top:calc(var(--top) + 98px)}}

@@ -7,8 +7,12 @@
 #job article{bottom:4vh;left:50%;transform:translateX(-50%) skew(-5deg);white-space:nowrap;font-size:min(1em,1.46vw)}
 #job time{right:3vw;top:4vh;font:italic 1000 1.8em Arial;padding:.36em .72em}
 #job em{position:absolute;left:58%;top:34%;color:#edff66;font:italic 1000 4vw Arial;transform:rotate(-11deg);text-shadow:3px 4px #121321}
-.track{background:linear-gradient(90deg,#334557 73%,#acdd31 73%);height:10px;margin:6px 0}
-.track i{display:block;height:100%;background:#fff9de;border-right:4px solid #fa5931}
+.loadbar{height:14px;background:#4b6278;position:relative;margin:8px 0 5px;border:2px solid #090d19}
+.loadbar b,.loadbar i{padding:0;border:none;box-shadow:none;transform:none;border-radius:0;position:absolute;inset-block:0;background:#a4ed3c}
+.loadbar i{inset-block:-5px;background:white;box-shadow:0 0 0 2px #091528;width:5px;transform:translateX(-50%)}
+#touchJob:is([data-phase=pour],[data-phase=tamp]){justify-content:flex-end}
+#touchJob:is([data-phase=pour],[data-phase=tamp]) button:last-child{width:clamp(82px,14vw,140px);background:#dfff56;color:#102033;border-color:#0d1426;font-size:17px}
+#touchJob:is([data-phase=pour],[data-phase=tamp]) button:last-child:active{background:#5cf9ff}
 body{touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 #touchJob{display:flex;position:absolute;bottom:max(16px,env(safe-area-inset-bottom));left:4vw;right:4vw;justify-content:space-between;pointer-events:none}
 #touchJob div{display:flex;gap:5px}

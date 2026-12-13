@@ -1,3 +1,4 @@
+import {pockets} from './loads'
 import {panels} from './panels'
 import type {createGarage} from '../garage'
 import {roadside} from './roadside'
@@ -70,7 +71,7 @@ export async function installRepair({cone,garage,driver,campaign,supplies,scene,
  impact.renderOrder=10;impact.rotation.x=-Math.PI/2;site.add(impact)
  const sos=roadside(scene,driver)
  let ticket:typeof sos.tickets[number]|undefined
- let verdict='',reward=0,sidePaid=0,sideDone=false
+ let solved=false,verdict='',reward=0,sidePaid=0,sideDone=false
  const cuts=roadCutouts([...fields,...sos.tickets.map(t=>t.patch)])
  cuts.cut(scene)
  function locate(){
@@ -82,6 +83,7 @@ export async function installRepair({cone,garage,driver,campaign,supplies,scene,
  locate();save()
  function dispatch(){
   if(ticket&&!retry){
+   if(solved&&ticket.lead>=0)sos.closeCase(ticket)
    sideDone=true;ticket.renew=35;ticket=undefined;locate()
   }else if(!retry){
    route.turn++;index=route.turn%sites.length
@@ -167,10 +169,59 @@ export async function installRepair({cone,garage,driver,campaign,supplies,scene,
  const locked=()=>phase!=='drive'
  const down=(k:string)=>Number(keys.has(k))
  const reach=()=>Math.hypot(aim.x-hero.position.x,aim.z-hero.position.z-(phase==='tamp'?.32:.34))
- const beat=()=>.5+.5*Math.cos(age*2*Math.PI/.84)
+ const beat=()=>.5+.5*Math.cos(age*2*Math.PI/(.92-field.kind*.065))
  let scripted=false,quick=false,owner=-1,chain=0,best=0,hitAge=5,perfectHit=false,pourAt=0
  let skimmed=0,medal="",wheelPeak=0,hitBump=false
- const clearKeys=()=>{keys.clear();pointer=false;owner=-1}
+ let loads:ReturnType<typeof pockets>=[],selected=0,charging=false,chargeTime=0
+ const current=()=>loads[selected]
+ const charge=()=>1-Math.abs(1-chargeTime/.94%2)
+ const tolerance=()=>field.kind===4?.065:.085
+ const markers=Array.from({length:8},()=>{
+  const ring=cursor.clone()
+  ring.material=cursor.material.clone();ring.scale.setScalar(.44)
+  ring.visible=false;site.add(ring);return ring
+ })
+ function focus(i:number){
+  if(i<0)return
+  selected=i
+  aim.set(current().x,0,current().z)
+ }
+ const missing=()=>loads.some(l=>l.need()>.01)
+ function nextPocket(){
+  if(phase==='tamp')focus(loads.findIndex(l=>l.loose()))
+  if(phase==='pour'){
+   const i=loads.findIndex(l=>l.need()>.01)
+   if(i>=0)focus(i)
+   else if(loads.some(l=>l.high()))focus(loads.findIndex(l=>l.high()))
+   else enter('tamp')
+  }
+ }
+ function hold(){
+  if(phase!=='pour'||charging)return
+  if(current().high()){flash=.55;message='SKIM FIRST!';return}
+  if(current().need()<=.01){nextPocket();return}
+  charging=true;chargeTime=0
+ }
+ function drop(){
+  if(!charging||phase!=='pour')return
+  charging=false
+  const l=current(),power=charge(),target=l.target()
+  chargeTime=0
+  if(power<.04||!supplies.asphalt)return
+  const exact=Math.abs(power-target)<=tolerance()
+  const used=l.deposit(exact?1:Math.min(1.85,power/target),supplies.asphalt)
+  supplies.asphalt-=used;supplies.save()
+  const perfect=exact&&l.need()<=.01
+  chain=perfect?chain+1:0;best=Math.max(best,chain)
+  if(chain&&chain%3===0)time=Math.min(garage.has('crew')?85:75,time+2)
+  pourAt=clock+.32;pourSpot.copy(aim)
+  sfx('asphalt_pour');beep(perfect?690:190,.2)
+  if(perfect)nextPocket()
+  flash=.62
+  message=perfect?(chain%3===0?'SPOT ON! +2 s':'SPOT ON! ×'+chain):l.high()?'BUMP! SKIM':'SHORT! TOP UP'
+ }
+ const pourSpot=new V()
+ const clearKeys=()=>{charging=false;chargeTime=0;keys.clear();pointer=false;owner=-1}
  let audio:AudioContext|undefined,pointer=false
  function beep(freq:number,duration:number,volume=.09){
   if(!audio)return
@@ -179,7 +230,11 @@ export async function installRepair({cone,garage,driver,campaign,supplies,scene,
   gain.gain.value=volume;gain.gain.exponentialRampToValueAtTime(.001,t+duration)
   o.connect(gain).connect(audio.destination);o.start();o.stop(t+duration)
  }
- function enter(p:Phase){phase=p;age=0;clearKeys();flash=0}
+ function enter(p:Phase){
+  phase=p;age=0;clearKeys();flash=0
+  if(p==='pour'&&loads.every(l=>l.need()<=.01&&!l.high()))phase='tamp'
+  if(p==='tamp'||p==='pour')nextPocket()
+ }
  function begin(){
   reward=0
   quick=ticket?!!verdict:!!route.results[index]
@@ -190,7 +245,7 @@ export async function installRepair({cone,garage,driver,campaign,supplies,scene,
   start.copy(player.position).sub(site.position).setY(0)
   exitSpot.copy(start).add(new V(.7,0,-2.24))
   mateSpot.copy(start).add(new V(-1,0,-2.24))
-  field.restore();aim.set(0,0,0);foot.set(-1.36,0,-.48);time=garage.has("crew")?85:75;cool=0
+  field.restore();loads=pockets(field);selected=0;pourAt=0;aim.set(0,0,0);foot.set(-1.36,0,-.48);time=garage.has("crew")?85:75;cool=0
   dirty=0;scatter()
   debris.forEach(d=>{
    d.progress=d.type===2&&!getState().winter?1:0
@@ -208,11 +263,16 @@ export async function installRepair({cone,garage,driver,campaign,supplies,scene,
   delta=time<=0?-4:!smooth?-2:Math.round((quality-70)/4)+2
   const paid=ticket?sidePaid:route.results[index]?.paid??0
   reward=time<=0||quality<55?0:medal==='GOLD'?14:medal==='SILVER'?11:medal==='BRONZE'?7:3
+  if(medal==='GOLD'&&best>=loads.length)reward+=4
   if(ticket){
-   const {stat,min,name,goal}=sos.describe(ticket)
-   const success=time>0&&score[stat]>=min
+   const {stat,min,name,goal,ending}=sos.describe(ticket)
+   const success=time>0&&score[stat]>=min&&(!ending||smooth)
+   solved=solved||success
    verdict=name+' · '+goal+(success?' ✓  +3 ♥':' ✗')
-   if(success){delta+=3;reward+=5}
+   if(success){
+    delta+=3;reward+=ending?12:5
+    if(ending)verdict=ending+' +3 ♥'
+   }else if(ending)verdict='Need silver + '+goal+' · Retry'
    sidePaid=Math.max(paid,reward)
   }else route.results[index]={paid:Math.max(paid,reward),data:field.save(),score}
   reward=Math.max(0,reward-paid)
@@ -224,8 +284,8 @@ export async function installRepair({cone,garage,driver,campaign,supplies,scene,
  }
  function strike(){
   if(cool>0)return
-  if(!field.inside.some(p=>p.loose>.001&&Math.hypot(p.x-aim.x,p.z-aim.z)<.48)){
-   chain=0;flash=.36;message='Aim at loose mix';return
+  if(!current().loose()){
+   nextPocket();flash=.4;message=loads.some(l=>l.loose())?'NEXT!':missing()?'FILL THE GAPS!':'FINISH!';return
   }
   const perfect=beat()>.73
   chain=perfect?chain+1:0
@@ -233,7 +293,7 @@ export async function installRepair({cone,garage,driver,campaign,supplies,scene,
   if(chain&&chain%3===0)time=Math.min(garage.has("crew")?85:75,time+2)
   hitAge=0;perfectHit=perfect
   impact.position.copy(aim);impact.position.y=.12
-  sfx("tamper_hit");field.apply(aim.x,aim.z,false,perfect?1:garage.has("rocket")?.72:.42)
+  sfx("tamper_hit");current().pack(perfect?1:garage.has("rocket")?.72:.42)
   cool=garage.has("rocket")?.23:.36;flash=.34;message=perfect?(chain%3===0?'PERFECT! +2 s':'K-CHUNK! ×'+chain):'THOK'
   beep(perfect?184:100,.23,.32);if(perfect)beep(660,.075)
  }
@@ -249,9 +309,11 @@ export async function installRepair({cone,garage,driver,campaign,supplies,scene,
   if(phase==='report'&&(e.code==='Enter'||e.code==='KeyR')){
    retry=e.code==='KeyR';enter('return')
   }else if(phase==='pour'&&e.code==='KeyX'){
-   const amount=field.skim(aim.x,aim.z)
+   charging=false;chargeTime=0
+   const amount=current().skim()
    skimmed+=amount
    supplies.asphalt=Math.min(capacity,supplies.asphalt+amount*.8)
+   if(amount){supplies.save();nextPocket()}
    flash=.45;message=amount>.01?'SKIM! +'+Math.round(amount*.8)+' L':'No loose peak'
    if(amount)beep(365,.14)
   }else if(phase==='pour'&&e.code==='KeyF'&&supplies.asphalt<capacity&&time>10){
@@ -262,6 +324,7 @@ export async function installRepair({cone,garage,driver,campaign,supplies,scene,
    if(!field.inside.some(p=>p.solid>0)){message='Land a hit first';flash=.58}
    else finish()
   }
+  else if(phase==='pour'&&e.code==='Space')hold()
   else if(phase==='tamp'&&e.code==='Space')strike()
   else if(e.code==='KeyQ'&&(phase==='tamp'||phase==='pour'))enter(phase==='pour'?'tamp':'pour')
   return true
@@ -277,6 +340,12 @@ export async function installRepair({cone,garage,driver,campaign,supplies,scene,
   if(!hit)return false
   const x=hit.x-site.position.x,z=hit.z-site.position.z
   if(Math.abs(x)>1.75||Math.abs(z)>1.55)return false
+  if(phase!=='clean'){
+   if(e.type!=='pointerdown'||charging)return false
+   const distances=loads.map(l=>Math.hypot(x-l.x,z-l.z))
+   focus(distances.indexOf(Math.min(...distances)))
+   return true
+  }
   aim.set(clamp(x,-1.52,1.52),0,clamp(z,-1.26,1.26))
   return true
  }
@@ -289,8 +358,14 @@ export async function installRepair({cone,garage,driver,campaign,supplies,scene,
   owner=e.pointerId;pointer=true
   ;(e.target as HTMLCanvasElement).setPointerCapture(owner)
   if(phase==='tamp')strike()
+  if(phase==='pour')hold()
  })
- function release(e:PointerEvent){if(owner===e.pointerId){owner=-1;pointer=false}}
+ window.addEventListener('keyup',e=>{if(e.code==='Space'&&owner===-1)drop()})
+ function release(e:PointerEvent){if(owner===e.pointerId){
+  owner=-1;pointer=false
+  if(e.type==='pointerup')drop()
+  else clearKeys()
+ }}
  window.addEventListener('pointerup',release)
  window.addEventListener('pointercancel',release)
  const pad=document.createElement('nav')
@@ -311,11 +386,13 @@ export async function installRepair({cone,garage,driver,campaign,supplies,scene,
   const button=(code:string,label:string)=>'<button data-key="'+code+'">'+label+'</button>'
   const drive=phase==='drive'
   if(drive){pad.innerHTML='';return}
-  pad.innerHTML=(drive||moving()?'<div>'+button('KeyA','◀')+button('KeyS',drive?'REV':'▼')+button('KeyD','▶')+button('KeyW',drive?'GO':'▲')+'</div>':'')+
+  pad.dataset.phase=phase
+  pad.innerHTML=(phase==='clean'?'<div>'+button('KeyA','◀')+button('KeyS',drive?'REV':'▼')+button('KeyD','▶')+button('KeyW',drive?'GO':'▲')+'</div>':'')+
    '<div>'+(drive?button('Space','BRAKE')+(rest>.32?button('KeyE','START'):''):phase==='report'?button('KeyR','RETRY')+button('Enter','NEXT'):moving()?
-   (phase==='tamp'?button('Enter','FINISH'):phase==='pour'?button('KeyX','SKIM'):'')+(phase!=='clean'?button('KeyQ',phase==='pour'?'TAMP':'FILL'):'')+button('Space',phase==='clean'?'BLOW':phase==='pour'?'POUR':'HIT'):'')+'</div>'
+   (phase==='tamp'?button('Enter','FINISH'):phase==='pour'?button('KeyX','SKIM'):'')+(phase!=='clean'?button('KeyQ',phase==='pour'?'TAMP':'FILL'):'')+button('Space',phase==='clean'?'BLOW':phase==='pour'?'LOAD':'HIT'):'')+'</div>'
  }
  const fingers=new Map<number,string>()
+ pad.onpointercancel=e=>{if(fingers.get(e.pointerId)==='Space')clearKeys()}
  pad.onlostpointercapture=e=>{
   const code=fingers.get(e.pointerId)
   fingers.delete(e.pointerId)
@@ -335,19 +412,24 @@ export async function installRepair({cone,garage,driver,campaign,supplies,scene,
   if(!time){finish();return}
   const walk=new V(down('KeyD')-down('KeyA'),0,down('KeyS')-down('KeyW')).normalize().multiplyScalar(dt*1.9)
   const trim=new V(down('ArrowRight')-down('ArrowLeft'),0,down('ArrowDown')-down('ArrowUp')).normalize().multiplyScalar(dt*1.18)
-  aim.add(walk).add(trim).clamp(new V(-1.52,0,-1.26),new V(1.52,0,1.26))
+  if(phase==='clean')aim.add(walk).add(trim).clamp(new V(-1.52,0,-1.26),new V(1.52,0,1.26))
   const offset=phase==='tamp'?.96:phase==='pour'?1.04:1.28
   const goal=aim.clone().sub(new V(offset,0,phase==='tamp'?.32:.34))
   const diff=goal.sub(foot).clampLength(0,dt*6.5)
   foot.add(diff);pose(hero,foot,0,diff.length()/dt)
   const firing=pointer||down('Space')
-  if(phase==='tamp'||(!firing&&phase!=='clean'))return
-  if(phase==='pour'&&!supplies.asphalt)return
-  if(firing&&clock>soundAt){beep(phase==='pour'?125:490+60*Math.sin(clock*22),.14,.058);soundAt=clock+.078}
-  if(phase==='pour'){
-   if(supplies.pour(field,aim.x,aim.z,dt)>0&&clock>=pourAt){sfx('asphalt_pour');pourAt=clock+.65}
+  if(phase==='tamp'){
+   if(cool<=0&&!current().loose())nextPocket()
    return
   }
+  if(phase==='pour'){
+   if(charging){
+    chargeTime+=dt
+    if(clock>soundAt){beep(200+charge()*620,.11,.046);soundAt=clock+.085}
+   }
+   return
+  }
+  if(firing&&clock>soundAt){beep(490+60*Math.sin(clock*22),.14,.058);soundAt=clock+.078}
   dirty=0
   for(const d of debris){
    if(d.progress>=1)continue
@@ -417,7 +499,7 @@ export async function installRepair({cone,garage,driver,campaign,supplies,scene,
  }
  function draw(){
   touchUI()
-  delivery.hidden=phase!=='pour'||supplies.asphalt>=field.required||time<=10
+  delivery.hidden=phase!=='pour'||supplies.asphalt>=loads.reduce((sum,l)=>sum+l.need(),0)||time<=10
   const stock=Math.ceil(supplies.asphalt)
   const request=ticket?sos.describe(ticket):undefined
   const name=request?request.name+' · '+request.goal:sites[index].name.toUpperCase()
@@ -439,10 +521,16 @@ export async function installRepair({cone,garage,driver,campaign,supplies,scene,
   impact.material.color.setHex(perfectHit?0xeaff50:0xff9423)
   impact.material.opacity=punch;impact.scale.setScalar(.48+.38*(1-punch))
   cursor.scale.setScalar(phase==='tamp'?1.25-beat()*.25:1)
-  for(const f of fields)f.guides=active&&f===field&&phase!=='clean'
+  field.guides=active&&phase!=='clean'
+  markers.forEach((m,i)=>{
+   const l=loads[i]
+   m.visible=!!l&&i!==selected&&(phase==='pour'&&(l.high()||l.need()>.01)||phase==='tamp'&&l.loose())
+   if(!m.visible)return
+   m.position.set(l.x,.085,l.z);m.material.color.setHex(l.high()?0xff6328:0xffd446)
+  })
 
   cursor.visible=active;cursor.position.copy(aim).setY(contact+.045)
-  cursor.material.color.setHex(phase==='tamp'&&beat()>.73?0xeaff54:0x5bfce5)
+  cursor.material.color.setHex((phase==='tamp'&&beat()>.73||phase==='pour'&&charging&&Math.abs(charge()-current().target())<=tolerance())?0xeaff54:0x5bfce5)
   fan.visible=phase==='clean';hopper.visible=phase==='pour';stamp.visible=phase==='tamp'
   const hand=hero.position.clone().add(new V(.37,.81,.34)),target=aim.clone().setY(contact)
   fan.position.copy(hand);fan.quaternion.setFromUnitVectors(new V(0,0,-1),target.clone().sub(hand).normalize())
@@ -451,10 +539,10 @@ export async function installRepair({cone,garage,driver,campaign,supplies,scene,
   stamp.position.copy(target).setY(contact+.02+(cool>0?.19*Math.sin(Math.PI*(1-cool/.36)):.18*(1-beat())))
   const firing=pointer||down('Space')
   particles.forEach((g,i)=>{
-   g.visible=(hopper.visible&&supplies.asphalt>0&&!!firing)||(stamp.visible&&flash>0)||(fan.visible&&!!firing)
+   g.visible=(hopper.visible&&clock<pourAt)||(stamp.visible&&flash>0)||(fan.visible&&!!firing)
    const a=i*2.4,k=(clock*3+i/13)%1
    if(stamp.visible)g.position.copy(target).add(new V(Math.cos(a)*(.7-flash),flash*Math.random(),Math.sin(a)*(.7-flash)))
-   else g.position.copy(fan.visible?hand:hopper.position).lerp(target,fan.visible?.64+k*.55:k)
+   else g.position.copy(fan.visible?hand:hopper.position).lerp(fan.visible?target:pourSpot,fan.visible?.64+k*.55:k)
     .add(new V(.13*Math.cos(a),.06,.12*Math.sin(a)))
    g.scale.setScalar(fan.visible?.34:.56)
   })
@@ -505,28 +593,33 @@ export async function installRepair({cone,garage,driver,campaign,supplies,scene,
     slow?(touch?'BRAKE NOW':'SPACE　Brake now'):distance<=3?(touch?'Hold BRAKE':'Hold SPACE')+'　Stop in bay':
     p.x>bay.position.x+3 && distance<19?'Reverse into bay　 •　 '+distance+' m':'Park eastbound　 •　 '+distance+' m'
   const reason=score.coverage<80?'“There’s still a hole!”':score.flatness<63?'“My coffee’s on the roof!”':score.compaction<75?'“That gravel’s coming loose.”':time<=0?'“The bus already left!”':'“Merci! Smooth all the way.”'
-  const local=field.nearest(aim.x,aim.z)
-  const cm=Math.round((local.h-.18*local.loose)*100)
   const packedNow=phase==='tamp'?field.score(time).compaction:0
-  const help=phase!=='clean'&&!local.depth?'Outside the rim':phase==='clean'?`Drag to sweep · ${dirty} left`:phase==='pour'?`Settled ${cm>0?'+':''}${cm} cm · ${cm>2?'Skim!':cm< -2?'Fill':'Level!'}`:`Hit on lime · ${packedNow}% packed`
-  const title=phase==='clean'?'01  BLOWER':phase==='pour'?'02  ASPHALT':'03  TAMPER'
+  const l=current()
+  const remaining=phase==='tamp'?loads.filter(l=>l.loose()).length:0
+  const help=phase==='clean'?`Sweep debris · ${dirty} left`:phase==='pour'?
+   l?.high()?'Bump! Skim or tamp it in':`Hold · release on green · ${Math.ceil(l?.need()||0)} L`:
+   remaining?`Hit on green · ${remaining} left`:phase==='tamp'&&missing()?'Gaps left · Switch to fill':'Packed! Press finish'
+  const title=phase==='clean'?'01  BLOWER':phase==='pour'?'02  LOAD '+(selected+1)+' / '+loads.length:'03  TAMPER'
+  const bar=(low:number,high:number)=>`<div class="loadbar"><b style="left:${low*100}%;width:${(high-low)*100}%"></b><i style="left:var(--needle)"></i></div>`
+  const gauge=phase==='pour'&&!l.high()?bar(l.target()-tolerance(),l.target()+tolerance()):phase==='tamp'&&remaining?bar(.73,1):''
+  if(gauge)ui.style.setProperty('--needle',100*(phase==='pour'?charge():beat())+'%')
   const meter=phase==='clean'?Math.round((1-dirty/(getState().winter?30:20))*100):phase==='pour'?field.level:packedNow
   const wheelCm=Math.round(wheelPeak*100)
   const result=wheelCm>3?'Bump +'+wheelCm+' cm':wheelCm< -3?'Dip '+wheelCm+' cm':'Smooth wheel path'
   const html=phase==='exit'&&frame<2.8?`<div class="burst">${entry.caption(frame)}</div>`:!on?distance>11||touch?'':`<aside>${name}　 /　 ♥ ${respect}<strong>${guidance}</strong></aside>`:
-  active?`<aside>${title} · ${request?request.goal:depth+' cm'}<span class="stock${stock<200?' low':''}"> ${stock} L mix</span><strong>${phase==='pour'&&!stock?(time>10?'Empty · Refill':'Empty · Tamp now'):help}</strong>${phase==='tamp'?'<div class="track"><i style="width:'+100*beat()+'%"></i></div>':''}</aside>
+  active?`<aside>${title} · ${request?request.goal:depth+' cm'}<span class="stock${stock<200?' low':''}"> ${stock} L mix</span><strong>${phase==='pour'&&!stock?(time>10?'Empty · Refill':'Empty · Tamp now'):help}</strong>${gauge}</aside>
   <div id="progress"><span style="width:${meter}%"></span>${phase==='clean'?'CLEAR':phase==='pour'?'LEVEL':'PACKED'}　${meter}%</div>
   <time style="color:${time<12?'#ff8357':'#ebff61'}">${Math.ceil(time)} s</time>
-  <article>WASD　Walk　 /　 Mouse or arrows　Aim　 /　 ${phase==='tamp'?'Tap':'Hold'} click or Space${phase!=='clean'?'　 /　 Q　'+(phase==='pour'?'Tamp　 /　 X　Skim':'Top up'):''}${phase==='tamp'?'　 /　 Enter　Finish':''}</article>${flash>0?'<em>'+message+'</em>':''}`:
-  phase==='report'?`<aside>${medal}　+${reward} REP　♥ ${respect} (${delta>=0?'+':''}${delta})<strong>${ticket?verdict:reason}</strong>Coverage ${score.coverage}%　 Flatness ${score.flatness}%<br>Compaction ${score.compaction}%　 Time left ${score.time} s<br>${result}　 ·　 Best streak ×${best}<br>Recovered ${Math.round(skimmed*.8)} L</aside><article>ENTER　Next job　 /　 R　Retry</article>`:
+  <article>${phase==='clean'?'WASD or mouse · Hold click or Space to blow':phase==='pour'?'Hold Space or click · Release on green　 /　 X　Skim　 /　 Q　Tamp':'Tap Space or click on green　 /　 Q　Top up　 /　 Enter　Finish'}</article>${flash>0?'<em>'+message+'</em>':''}`:
+  phase==='report'?`<aside>${medal}　+${reward} REP　♥ ${respect} (${delta>=0?'+':''}${delta})<strong>${ticket?verdict:reason}</strong>Coverage ${score.coverage}%　 Flatness ${score.flatness}%<br>Compaction ${score.compaction}%　 Time left ${score.time} s<br>${result}　 ·　 Best streak ×${best}${medal==='GOLD'&&best>=loads.length?' ★':''}<br>Recovered ${Math.round(skimmed*.8)} L</aside><article>ENTER　Next job　 /　 R　Retry</article>`:
   `<aside>${name}<strong>${phase==='exit'?`${depth} cm deep · ~${Math.ceil(field.required)} L of mix`:phase==='return'?'Back to the truck':'Road test　 /　 Clémentine'}</strong></aside>${phase==='ride'&&flash>0?'<em>'+message+'</em>':''}`
   if(lastUI!==html){ui.innerHTML=html;lastUI=html}
  }
- if(new URLSearchParams(location.search).has('check'))Object.assign(window,{job:{get field(){return field},fields,Ride,debrisPoint:()=>{const d=debris.find(d=>d.progress<1);if(!d)return null;const p=d.mesh.getWorldPosition(new V()).project(cam);return [(1+p.x)*innerWidth/2,(1-p.y)*innerHeight/2]},state:()=>({index,turn:route.turn,phase,time,rest,dirty,chain,best,medal,wheelPeak,aim:aim.toArray(),ready:reach(),score,delta,respect:route.respect,beat:beat(),y:ride.y,roll:ride.roll,pitch:ride.pitch})}})
+ if(new URLSearchParams(location.search).has('check'))Object.assign(window,{job:{get field(){return field},fields,Ride,debrisPoint:()=>{const d=debris.find(d=>d.progress<1);if(!d)return null;const p=d.mesh.getWorldPosition(new V()).project(cam);return [(1+p.x)*innerWidth/2,(1-p.y)*innerHeight/2]},state:()=>({charge:charge(),target:current()?.target(),selected,count:loads.length,high:current()?.high(),pending:loads.filter(l=>l.loose()).length,index,turn:route.turn,phase,time,rest,dirty,chain,best,medal,wheelPeak,aim:aim.toArray(),ready:reach(),score,delta,respect:route.respect,beat:beat(),y:ride.y,roll:ride.roll,pitch:ride.pitch})}})
  function capture(canvas:HTMLCanvasElement){
   comic.capture(canvas,phase==='exit'?age*(quick?1.48:1.12):-1)
  }
- return {capture,sos,sideFinished(){const done=sideDone;sideDone=false;return done},acceptHelp(){ticket=sos.near();sidePaid=0;verdict="";rest=0;locate()},cast,site,bayMesh:bay,key,tick,draw,locked,bay:bay.position,turn:()=>route.turn,
+ return {capture,sos,sideFinished(){const done=sideDone;sideDone=false;return done},acceptHelp(){ticket=sos.near();sidePaid=0;solved=false;verdict="";rest=0;locate()},cast,site,bayMesh:bay,key,tick,draw,locked,bay:bay.position,turn:()=>route.turn,
   shortcut:()=>{scripted=true},
   modifyRespect:(delta:number)=>{route.respect=clamp(route.respect+delta,0,100);save()},
   height:(x:number,z:number)=>{

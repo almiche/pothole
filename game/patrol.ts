@@ -16,6 +16,29 @@ export function patrol(scene:T.Scene,vehicle:(winter:boolean)=>T.Group){
  let notice='',linger=0
  const trail:{p:T.Vector3,s:number}[]=[]
  const wheels:T.Object3D[]=[]
+ const button=document.getElementById('tar') as HTMLButtonElement
+ const mirror=document.createElement('div')
+ mirror.id='rearView';mirror.hidden=true;document.body.append(mirror)
+ const rear=new T.PerspectiveCamera(35,2.6,.1,150)
+ let cooldown=0,skid=0,breakaway=0,shots=0,impactAt=0,direction=1
+ const puddle=new T.Group()
+ const tar=new T.MeshStandardMaterial({color:0x110f19,metalness:.26,roughness:.19})
+ const glob=new T.SphereGeometry(1,18,10)
+ for(let j=0;j<21;j++){
+  const blob=new T.Mesh(glob,tar)
+  blob.position.set(j?Math.sin(j*34)*1.4:0,0,j?Math.cos(j*12)*1.6:0)
+  blob.scale.set(j?.16+j%6*.075:1.32,.053,j?.33+j%4*.15:1.72)
+  puddle.add(blob)
+ }
+ puddle.visible=false;scene.add(puddle)
+ function drop(p:T.Vector3,front:T.Vector3,mix:number,ground:boolean){
+  if(!active||cooldown>0||shots>=2||mix<45||!ground||p.y>.42)return false
+  shots++;cooldown=5;direction=shots%2?1:-1
+  puddle.position.copy(p).addScaledVector(front,-3.84);puddle.position.y=Math.max(.067,p.y+.05)
+  puddle.rotation.y=Math.atan2(-front.x,-front.z)
+  puddle.visible=true;impactAt=distance-3.84
+  sfx('asphalt_pour');return true
+ }
  const hud=document.createElement('div')
  hud.id='pursuit';hud.hidden=true;document.body.append(hud)
  function start(p:T.Vector3,heading:T.Vector3,winter:boolean){
@@ -27,7 +50,8 @@ export function patrol(scene:T.Scene,vehicle:(winter:boolean)=>T.Group){
     if(wheel)wheels.push(wheel)
    }
   }
-  active=true;age=caught=distance=velocity=linger=0;gap=21
+  active=true;age=caught=distance=linger=cooldown=skid=breakaway=shots=0;gap=19
+  velocity=15;impactAt=Infinity;root.rotation.z=0
   trail.length=0
   root.position.copy(p).addScaledVector(heading,-gap)
   root.rotation.y=Math.atan2(-heading.x,-heading.z)
@@ -36,7 +60,8 @@ export function patrol(scene:T.Scene,vehicle:(winter:boolean)=>T.Group){
   sfx('patrol_warning')
  }
  function stop(message=''){
-  active=false;notice=message;linger=message?2.4:0;root.visible=false
+  document.body.classList.remove('chasing')
+  active=false;puddle.visible=false;button.hidden=mirror.hidden=true;notice=message;linger=message?2.4:0;root.visible=false
  }
  function advance(dt:number,p:T.Vector3){
   if(!active){linger-=dt;return false}
@@ -47,8 +72,14 @@ export function patrol(scene:T.Scene,vehicle:(winter:boolean)=>T.Group){
    distance+=moved;gap+=moved
    trail.push({p:p.clone(),s:distance})
   }
-  if(age<1.3)return false
-  velocity=Math.min(24,velocity+12*dt)
+  cooldown=Math.max(0,cooldown-dt)
+  skid=Math.max(0,skid-dt)
+  if(cooldown<1)puddle.visible=false
+  if(age<.48)return false
+  // The patrol pressures cruise speed, accelerates on long straights and
+  // scrubs speed after a slick. The lead must hold through the recovery.
+  const pace=skid>0?4:Math.min(42,34+age*.52+Math.max(0,gap-28)*.105)
+  velocity+=T.MathUtils.clamp(pace-velocity,-dt*51,dt*12.5)
   gap=Math.max(5.9,gap-velocity*dt)
   const progress=distance-gap
   while(trail.length>2&&trail[1].s<progress)trail.shift()
@@ -56,24 +87,55 @@ export function patrol(scene:T.Scene,vehicle:(winter:boolean)=>T.Group){
   root.position.lerpVectors(a.p,b.p,T.MathUtils.clamp((progress-a.s)/(b.s-a.s),0,1))
   root.position.y=Math.max(.035,root.position.y)
   root.rotation.y=Math.atan2(a.p.x-b.p.x,a.p.z-b.p.z)
+  if(progress>=impactAt){
+   impactAt=Infinity
+   if(puddle.visible&&root.position.distanceTo(puddle.position)<3.34){
+    skid=1.58;caught=0;sfx('skid')
+   }
+  }
+  const phase=1-skid/1.58
+  const slide=skid>0?Math.sin(phase*Math.PI)*direction:0
+  root.translateX(slide*2.32)
+  root.rotation.y+=slide*(1.26+.42*Math.sin(phase*7))
+  root.rotation.z=slide*.076
   for(const wheel of wheels)wheel.rotation.x=-progress/wheel.position.y
-  caught=gap<6.6?caught+dt:Math.max(0,caught-dt*2)
+  caught=gap<7.2&&!skid?caught+dt:Math.max(0,caught-dt*2)
   if(caught>.84){
    stop('CAUGHT  ·  −3 ♥');sfx('patrol_warning');return true
   }
-  if(distance>105&&gap>40||distance>240&&gap>12){
+  breakaway=gap>=55?breakaway+dt:Math.max(0,breakaway-dt*2)
+  if(distance>155&&breakaway>1.35){
    stop('ESCAPED  ·  +2 ♥  +3 REP');sfx('search_clear')
   }
   return false
  }
- function draw(){
+ function draw(mix:number){
+  button.hidden=!active
+  button.disabled=cooldown>0||shots>=2||mix<45
+  button.textContent=shots>=2?'EMPTY':mix<45?'NEED 45 L':cooldown>0?cooldown.toFixed(1)+' s':'TAR ×'+(2-shots)
+  mirror.hidden=!active||!(skid>0||impactAt<Infinity)
+  document.body.classList.toggle('chasing',active)
   hud.hidden=!active&&linger<=0
   if(hud.hidden)return
   const pulse=Math.sin(age*17)>0
   red.color.setHex(pulse?0xff1016:0x420606);blue.color.setHex(pulse?0x041842:0x15acff)
   lamp.color.setHex(pulse?0xff1621:0x187bff)
   hud.classList.toggle('close',active&&gap<12)
-  hud.textContent=!active?notice:age<1.3?'PATROUILLE !  ·  GO':gap<12?'BOOST NOW !':'PATROL  ·  '+Math.round(gap)+' m  /  40 m'
+  hud.textContent=!active?notice:skid?'DÉRAPAGE !  ·  GO !':gap>=55?'HOLD THE LEAD  '+Math.max(0,1.35-breakaway).toFixed(1)+' s':gap<12?'CLOSE !  ·  BOOST OR TAR':'PATROL  ·  '+Math.round(gap)+' / 55 m'
+ }
+ function rearView(renderer:T.WebGLRenderer,scene:T.Scene,p:T.Vector3,front:T.Vector3){
+  if(mirror.hidden)return
+  const r=mirror.getBoundingClientRect()
+  if(!r.width||!r.height)return
+  rear.position.copy(p).addScaledVector(front,-3.45);rear.position.y+=2.16
+  rear.lookAt(root.position.clone().add(new V(0,.72,0)))
+  rear.aspect=r.width/r.height;rear.fov=T.MathUtils.clamp(280/Math.max(4,gap),12,53);rear.updateProjectionMatrix()
+  const previous=renderer.getViewport(new T.Vector4())
+  renderer.setScissorTest(true)
+  renderer.setScissor(r.left,innerHeight-r.bottom,r.width,r.height)
+  renderer.setViewport(r.left,innerHeight-r.bottom,r.width,r.height)
+  renderer.render(scene,rear)
+  renderer.setScissorTest(false);renderer.setViewport(previous)
  }
  function camera(cam:T.PerspectiveCamera,p:T.Vector3,front:T.Vector3,right:T.Vector3){
   if(!active)return
@@ -86,5 +148,5 @@ export function patrol(scene:T.Scene,vehicle:(winter:boolean)=>T.Group){
    cam.updateMatrixWorld()
   }
  }
- return {root,start,stop,advance,draw,camera,active:()=>active,state:()=>({active,age,gap,distance,notice})}
+ return {root,start,stop,advance,draw,camera,drop,rearView,active:()=>active,state:()=>({active,age,gap,distance,notice,skid,shots,cooldown,breakaway})}
 }

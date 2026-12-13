@@ -1,6 +1,7 @@
 // Run with Node 24 and --experimental-transform-types.
 import assert from 'node:assert/strict'
 import {Patch,Ride,roadCutouts} from './repair/surface.ts'
+import {pockets} from './repair/loads.ts'
 import {Supplies,capacity} from './supplies.ts'
 const patches=Array.from({length:4},(_,index)=>new Patch(1,index))
 const mask=roadCutouts(patches)
@@ -26,6 +27,20 @@ for(let i=0;i<256;i++){
  assert(Math.abs(total+extra+mix.asphalt-full)<1e-6)
  field.reshape(seed,kind)
  assert.deepEqual(field.nodes.map(p=>p.depth),dry)
+ const zones=pockets(field)
+ assert(zones.length>=4&&zones.length<=8)
+ assert(Math.abs(zones.reduce((n,z)=>n+z.need(),0)-field.required)<1e-6)
+ for(const z of zones){
+  const want=z.need()
+  assert(z.target()>.25&&z.target()<.8)
+  assert.equal(z.deposit(1,1),1)
+  const topUp=z.deposit(1.55,capacity)
+  assert(z.high())
+  assert(Math.abs(z.skim()-(1+topUp-want))<1e-6)
+ }
+ assert.equal(field.level,100)
+ for(const z of zones){z.pack(.42);assert(z.loose());z.pack(1);assert(!z.loose())}
+ assert.deepEqual(field.score(10),{coverage:100,flatness:100,compaction:100,time:10})
  field.restore(field.inside.map(p=>[p.depth/.82,0]))
  assert(field.level===100)
  field.restore(field.inside.map(p=>[0,p.depth]))

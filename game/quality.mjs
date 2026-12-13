@@ -25,17 +25,12 @@ const result=await page.evaluate(()=>{
  input('Space',true)
  for(const z of [-.55,0,.55]){go(-1,z);go(1,z)}
  input('Space',false)
- for(const [z,w] of [[-.8,.94],[-.27,1.48],[.27,1.48],[.8,.94]]){
-  go(-w,z);input('Space',true);go(w,z);input('Space',false)
+ for(let i=0;i<8&&job.state().phase==='pour';i++){
+  hold('Space',Math.round(job.state().target*.94*90))
  }
- hold('KeyQ',1)
- for(const z of [-.85,-.29,.29,.85]){
-  for(const x of [-1.2,-.6,0,.6,1.2]){
-   if(Math.abs(z)>.7&&Math.abs(x)>1)continue
-   go(x,z)
-   while(job.state().beat<.85)tick(1)
-   hold('Space',34)
-  }
+ for(let i=0;i<8&&job.state().pending;i++){
+  while(job.state().beat<.85)tick(1)
+  hold('Space',38)
  }
  drive.step(2)
  return [job.state(),job.field.score(job.state().time)]

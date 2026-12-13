@@ -211,7 +211,17 @@ export function dress(scene:T.Scene,solid:Solid){
  arcade(106.4,-137,pi/2,6,6)
  arcade(154,-76.2,pi,3,2);arcade(205,-76.2,pi,5,2)
  arcade(154,-16.9,0,3,4);arcade(205,-16.9,0,5,4)
- arcade(-60,78.3,0,9,6);arcade(86,78.3,0,5,0)
+ arcade(-76,78.3,0,5,6);arcade(86,78.3,0,5,0)
+ // Open the Shopify forecourt to Viger. Keep a truck-width central aisle.
+ frame(-36,75)
+ for(let j=-6;j<=6;j++)for(let k=-1;k<=1;k++)
+  put(box,j*2.85,.153,k*2.9,2.83,.013,2.88,(j+k)%2?0xa4a7ac:0x979da4)
+ for(const s of [-1,1]){
+  frame(-36+s*14.6,73.4);bench()
+  frame(-36+s*17.4,76.5);tree(3)
+  put(box,0,.32,0,2.42,.36,2.42,0x354654)
+  put(frost,0,.56,0,2.43,.12,2.43,0xecf5ff)
+ }
  // Compressed downtown blocks. Local Z points out through the storefront.
  function lettering(text:string,y:number,width:number,base='#172a3b',height=.94){
   const face=batch(pane,new T.MeshBasicMaterial({map:texture(1024,128,c=>{
@@ -351,7 +361,7 @@ export function dress(scene:T.Scene,solid:Solid){
   }
  })}))
  function cleared(x:number,z:number){
-  return (Math.abs(x+19)<6&&z>10&&z<19)||(Math.abs(x-15)<6&&z< -96&&z> -111)||
+  return (z>78&&z<84&&Math.abs(x+36)<11)||(Math.abs(x+19)<6&&z>10&&z<19)||(Math.abs(x-15)<6&&z< -96&&z> -111)||
    (Math.abs(x-176)<7&&z<0&&z>-88)||(Math.abs(x-54)<8&&z>0&&z<90)||
    (x>120&&x<240&&Math.abs(z-24)<7)||(Math.abs(x-139)<7&&z< -96&&z> -112)
  }

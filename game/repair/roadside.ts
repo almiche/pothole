@@ -12,6 +12,13 @@ const calls=[
  ['Johanne','Ça lâche à chaque pluie!','compaction',85,'Rainproof'],
  ['Luc','Mon entrevue, c’est là!','time',20,'Express fix']
 ] as const
+// Evidence from City Hall leads to a witness and a distinct repair challenge.
+const cases=[
+ ['Jo','Deux factures, un trou. Couvre ça avant son retour !','coverage',97,'Quota · Double billing','Quota’s second invoice was cancelled.'],
+ ['Inès','La caméra roule ! Fais passer ce char sans un saut.','flatness',95,'Flash · Kill the blooper','One smooth take. Flash lost her sponsor.'],
+ ['Sam','Le Baron revient avec son sel. Tape ça ben dur !','compaction',96,'Baron · Seal the salt run','The salt shipment went back unopened.'],
+ ['Léa','Vite ! Faut finir avant le vote du conseil.','time',45,'Signataire · Beat the vote','Council froze the emergency contract.']
+] as const
 // Independent stretches leave the crew space for the pull-in and the road test.
 // Each record reserves 13 m behind and 10 m ahead of the hole.
 const stretches=[
@@ -38,7 +45,7 @@ export function roadside(scene:T.Scene,driver:Cast){
   patch.mesh.position.set(p.x,.007,p.z);scene.add(patch.mesh)
   const group=new T.Group();root.add(group)
   group.position.set(p.x,0,p.z)
-  return {...p,patch,slot,group,marker:guide.beacon(),serial:++serial,renew:0,call:slot}
+  return {...p,patch,slot,group,marker:guide.beacon(),serial:++serial,renew:0,call:slot,lead:-1}
  })
  function dress(t:typeof tickets[number]){
   const car=driver(t.call,winter)
@@ -46,6 +53,22 @@ export function roadside(scene:T.Scene,driver:Cast){
  }
  const offset=Math.floor(Math.random()*calls.length)
  for(const t of tickets){t.call=(t.slot+offset)%calls.length;dress(t)}
+ const storage='pothole.leads.v1'
+ function saveLeads(){
+  try{localStorage.setItem(storage,JSON.stringify(tickets.filter(t=>t.lead>=0).sort((a,b)=>a.serial-b.serial).map(t=>t.lead)))}catch{}
+ }
+ function expose(chapter:number){
+  const t=tickets[chapter]
+  t.lead=chapter;t.serial=++serial
+  saveLeads()
+ }
+ try{
+  const leads=JSON.parse(localStorage.getItem(storage)||'[]')
+  if(Array.isArray(leads))for(const i of leads)if(Number.isInteger(i)&&cases[i])expose(i)
+ }catch{}
+ function closeCase(t:typeof tickets[number]){
+  t.lead=-1;saveLeads()
+ }
  const notice=document.createElement('button')
  notice.id='incident';notice.hidden=true
  notice.innerHTML='<span>➤</span><div><strong></strong><small></small></div>'
@@ -68,16 +91,16 @@ export function roadside(scene:T.Scene,driver:Cast){
   const beacon=near.marker.position
   if(Math.hypot(p.x-near.x-beacon.x,p.z-near.z-beacon.z)>8)return false
   offered=near.serial
-  const {name,line,title,goal}=describe(near)
-  prompt.querySelector('#offerGoal')!.textContent='SOS  /  '+title+'  ·  '+goal
+  const {name,line,title,goal,ending}=describe(near)
+  prompt.querySelector('#offerGoal')!.textContent=(ending?'LEAD  /  ':'SOS  /  ')+title+(ending?'  ·  Silver + ':'  ·  ')+goal
   prompt.querySelector('#offerTitle')!.textContent='Help '+name+' fix this pothole?'
   prompt.querySelector('#offerLine')!.textContent='“'+line+'”'
   prompt.showModal()
   return true
  }
  function describe(t:typeof tickets[number]){
-  const [name,line,stat,min,title]=calls[t.call]
-  return {name,line,stat,min,title,goal:stat==='time'?min+'s left':stat+' ≥ '+min+'%'}
+  const [name,line,stat,min,title]=cases[t.lead]??calls[t.call]
+  return {name,line,stat,min,title,ending:cases[t.lead]?.[5],goal:stat==='time'?min+'s left':stat+' ≥ '+min+'%'}
  }
  function update(dt:number,p:T.Vector3,cold:boolean,refresh:()=>void){
   if(winter!==cold){winter=cold;tickets.forEach(dress)}
@@ -103,7 +126,7 @@ export function roadside(scene:T.Scene,driver:Cast){
   if(!near)offered=0
  }
  function draw(p:T.Vector3,front:T.Vector3,right:T.Vector3,time:number,hidden:boolean,rush:boolean){
-  const latest=near||tickets.filter(t=>!t.renew).sort((a,b)=>b.serial-a.serial)[0]
+  const latest=near||tickets.filter(t=>!t.renew).sort((a,b)=>Number(b.lead>=0)-Number(a.lead>=0)||b.serial-a.serial)[0]
   notice.hidden=hidden||!latest
   for(const t of tickets){
    t.group.visible=!t.renew&&t.group.position.distanceToSquared(p)<11664
@@ -117,8 +140,8 @@ export function roadside(scene:T.Scene,driver:Cast){
   notice.querySelector('span')!.style.transform='rotate('+(angle-Math.PI/2)+'rad)'
   notice.disabled=!near
   const {name,line,goal,title}=describe(latest)
-  notice.querySelector('strong')!.textContent=near?name+' · '+line:(rush?'RUSH HOUR':'SOS')+' · '+name+' · '+Math.round(path?.distance??dir.length())+' m'
+  notice.querySelector('strong')!.textContent=near?name+' · '+line:(latest.lead>=0?'LEAD':rush?'RUSH HOUR':'SOS')+' · '+name+' · '+Math.round(path?.distance??dir.length())+' m'
   notice.querySelector('small')!.textContent=near?'Start repair · '+goal:title
  }
- return {root,tickets,update,draw,notice,near:()=>near,describe,offer,prompt,start}
+ return {expose,closeCase,root,tickets,update,draw,notice,near:()=>near,describe,offer,prompt,start}
 }

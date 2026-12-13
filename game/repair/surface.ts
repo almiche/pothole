@@ -7,7 +7,7 @@ export const sites=[
  {x:68,z:-94,name:'Métro'},
  {x:-40,z:-86.4,name:'Dépanneur'}
 ]
-const litres=H*H*1000,packed=.82
+export const litres=H*H*1000,packed=.82
 function randomStream(seed:number){
  let n=seed>>>0
  return ()=>{

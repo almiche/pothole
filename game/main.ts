@@ -1,3 +1,4 @@
+import {cityHall} from './hall'
 import {skyline} from './landmarks'
 import {humaniti} from './humaniti'
 import {stations,metro} from './metro'
@@ -69,7 +70,7 @@ const world=new R.World({x:0,y:-9.81,z:0}),dt=1/90
 world.timestep=dt
 const look=install(renderer,scene,lite)
 const params=new URLSearchParams(location.search),proxy=params.has('proxy')
-const [town,truck,worker,tool]=await Promise.all(['montreal',proxy?'proxy':'truck','crew','tamper'].map(load))
+const [town,truck,worker,tool,sport]=await Promise.all(['montreal',proxy?'proxy':'truck','crew','tamper','dually-sport'].map(load))
 const player=new T.Group()
 scene.add(player,tool);tool.position.copy(at(-90,-11.5));tool.rotation.y=-Math.PI/2
 const replaced=[...stations,'Solar_Fins.002','Pole_victoria','rue du Square-Victoria']
@@ -140,6 +141,7 @@ function frame(){
  down.copy(up).applyQuaternion(player.quaternion).negate()
 }
 function mount(model:T.Group){
+ if(!proxy)model.add(sport.clone())
  const hubs=['FL','FR','RL','RR'].map(n=>model.getObjectByName('Wheel_'+n)!)
  model.updateMatrixWorld(true)
  const points=hubs.map(o=>o.getWorldPosition(new V()))
@@ -252,6 +254,13 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)supplies.sa
 const campaign=createCampaign()
 const interactive=!params.has('check')||params.has('story')
 const garage=createGarage()
+function tar(){
+ if(!el('options').hidden||campaign.paused()||garage.paused()||cinema.active()||!pursuit.active())return
+ if(pursuit.drop(player.position,front,supplies.asphalt,contact>=2)){
+  supplies.asphalt-=45;supplies.save()
+ }
+}
+el('tar').onclick=tar
 const story=events(scene,truck)
 let pendingPatrol=false,driveTime=0
 const atGarage=()=>Math.hypot(player.position.x-data.garage[0],player.position.z-data.garage[2])<11||Math.hypot(player.position.x+101,player.position.z+94)<10
@@ -263,6 +272,11 @@ el('garage').onclick=()=>{
 const job=await installRepair({cone:coneModel,garage,driver:population.driver,campaign,supplies,scene,cam,player,chassis,keys,tool,worker,load,
  getState:()=>({winter,busy,contact,cold:cold?.crew}),
  brake:()=>{armed=false;touch.clear();speed=steer=drift=boost=slip=0;cameraDir.copy(front)}})
+const duty=cityHall(()=>current.model,job.cast,population.patrolCar,(mercy,chapter)=>{
+ job.sos.expose(chapter)
+ job.modifyRespect(mercy);keys.clear();touch.clear();depot()
+ if(params.has('check'))draw()
+})
 const {prompt:repairOffer,start:fixHere}=job.sos
 const cinema=createCinema(scene,job.cast,()=>current.model,[player,shade,cyclists.root,pursuit.root,story.root,job.sos.root,job.site,job.bayMesh,...props.map(p=>p.obj)],i=>campaign.card(i).title)
 function film(replay=false,opening=false){
@@ -321,6 +335,7 @@ window.onkeydown=e=>{
   if(e.code==='Escape')el('options').hidden=true
   return
  }
+ if(e.code==='KeyX'&&pursuit.active()){if(!e.repeat)tar();return}
  if(pursuit.active()&&['KeyE','KeyG','Digit1','Digit2','Digit3','Digit4'].includes(e.code))return
  if(e.code==="KeyE"&&!job.locked()&&job.sos.near()){if(!e.repeat)help();return}
  if(job.key(e))return
@@ -346,6 +361,9 @@ function surface(pos:T.Vector3){
 }
 function termDepth(last:number,next:number){return next>last?next:Math.max(next,last-dt*.68)}
 function tick(){
+ if(duty.active()){
+  sound(dt,true,0,winter);duty.advance(dt);return
+ }
  clock+=dt;edgeDelay-=dt;jumpDelay-=dt;landTime-=dt
  if(pendingPatrol&&!campaign.paused()){
   pendingPatrol=false;pursuit.start(player.position,front,winter);armed=automatic
@@ -519,7 +537,7 @@ function tick(){
  }
  const chased=pursuit.active()
  if(pursuit.advance(dt,player.position)){
-  job.modifyRespect(-3);depot()
+  job.modifyRespect(-3);keys.clear();touch.clear();armed=false;duty.start(winter);return
  }else if(chased&&!pursuit.active()&&pursuit.state().notice){job.modifyRespect(2);garage.earn(3)}
  cameraDir.lerp(front,1-Math.exp(-dt*9)).normalize()
  if(contact>=3)cameraDir.setY(cameraDir.y*Math.exp(-dt*20)).normalize()
@@ -555,6 +573,9 @@ function drawSupplies(){
  else if(!fuel)el('event').textContent='EMPTY  •  Tap Depot'
 }
 function draw(){
+ if(duty.active()){
+  renderer.render(duty.stage,duty.draw());return
+ }
  if(cinema.active()){
   const movie=cinema.render()
   population.update(driveTime,cinema.origin,true)
@@ -605,11 +626,12 @@ function draw(){
  }
  if(!job.locked())drawSupplies()
  job.draw()
- pursuit.draw()
+ pursuit.draw(supplies.asphalt)
  if(!job.locked())pursuit.camera(cam,player.position,front,right)
  cyclists.update(driveTime,player.position,winter,job.locked(),cam)
  street.follow(player.position,cam.position)
  look.render(cam)
+ pursuit.rearView(renderer,scene,player.position,front)
  job.capture(renderer.domElement)
 }
 started=params.has('check')&&!params.has('title')
@@ -645,7 +667,7 @@ if(params.has('check'))Object.assign(window,{drive:{inspect(eye:number[],aim:num
  const c=new T.PerspectiveCamera(51,innerWidth/innerHeight,.06,720)
  c.position.set(...eye as [number,number,number]);c.lookAt(new V(...aim))
  street.follow(player.position,c.position);look.render(c)
-},cyclists:cyclists.states,vehicles:population.vehicles,garage,story,tickets:job.sos.tickets,cinema,supplies,campaign,pursuit,audioStats,counts:()=>instanceCounts(scene,cam),audits,reset,season,runLane,step(n:number,render=true){
+},duty,cyclists:cyclists.states,vehicles:population.vehicles,garage,story,tickets:job.sos.tickets,cinema,supplies,campaign,pursuit,audioStats,counts:()=>instanceCounts(scene,cam),audits,reset,season,runLane,step(n:number,render=true){
  for(let i=0;i<n;i++){if(cinema.active())cinema.advance(dt);else if(!repairOffer.open&&!campaign.paused()&&!garage.paused())tick()}
  if(render)draw()
  const tail=current.model.getObjectByName('Tailgate')!.getWorldPosition(new V())

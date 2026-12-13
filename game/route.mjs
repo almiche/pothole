@@ -81,7 +81,9 @@ try{
    await page.keyboard.down('ArrowLeft');await step(97);await page.keyboard.up('ArrowLeft')
    await page.keyboard.down('ArrowUp');await step(63);await page.keyboard.up('ArrowUp')
    await step(40)
-   await page.keyboard.down('Space');const pouring=await step(35,true);await page.keyboard.up('Space')
+   await page.keyboard.down('Space');const held=await step(35,true);await page.keyboard.up('Space')
+   assert.equal(held.mix,1700)
+   const pouring=await step(1,true)
    assert(pouring.mix<1700&&pouring.mix>0)
   }
   const report=await step(7200,true)
