@@ -1,0 +1,6 @@
+Pothole • Après la fermeture
+FluidR3 GM by Frank Wen. See FluidR3-COPYING.txt.
+Temporary fr_FR speech generated locally with Piper MLS medium, resampled and mixed for review. Québec French script. Recording dataset MLS Multilingual LibriSpeech by Pratap et al., CC BY 4.0.
+https://www.openslr.org/94/
+https://creativecommons.org/licenses/by/4.0/
+https://huggingface.co/rhasspy/piper-voices/blob/main/fr/fr_FR/mls/medium/MODEL_CARD

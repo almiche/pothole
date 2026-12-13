@@ -1,0 +1,12 @@
+# This workspace also holds local art, review renders and VM staging files.
+/*
+!/.gitignore
+!/.github/
+!/game/
+!/README.md
+.DS_Store
+node_modules/
+dist/
+*.log
+.env*
+/game/*.jpg

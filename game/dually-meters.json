@@ -1,0 +1,79 @@
+{
+  "units": "m",
+  "glbForward": [
+    0,
+    0,
+    1
+  ],
+  "mountRotationYRadians": 3.141592653589793,
+  "rigForward": [
+    0,
+    0,
+    -1
+  ],
+  "rigUp": [
+    0,
+    1,
+    0
+  ],
+  "rigHubs": {
+    "Wheel_FL": [
+      -0.944,
+      0.459,
+      -2.075
+    ],
+    "Wheel_FR": [
+      0.944,
+      0.459,
+      -2.075
+    ],
+    "Wheel_RL": [
+      -1.091,
+      0.459,
+      2.075
+    ],
+    "Wheel_RR": [
+      1.091,
+      0.459,
+      2.075
+    ]
+  },
+  "wheelbase": 4.15,
+  "frontTrack": 1.888,
+  "rearPairTrack": 2.182,
+  "rearTireCenterSpacing": 0.464,
+  "radius": 0.459,
+  "widthIncludingFlares": 3.18887,
+  "length": 6.636,
+  "rigBoundsXYZ": [
+    [
+      -1.59444,
+      1.59444
+    ],
+    [
+      0.00026,
+      2.195
+    ],
+    [
+      -3.2485,
+      3.3875
+    ]
+  ],
+  "suspensionContacts": 4,
+  "glbLocalHinges": {
+    "BedLid": [
+      0,
+      1.376,
+      -0.797
+    ],
+    "Tailgate": [
+      0,
+      0.763,
+      -3.268
+    ]
+  },
+  "openLocalXDegrees": {
+    "BedLid": 61,
+    "Tailgate": -90
+  }
+}

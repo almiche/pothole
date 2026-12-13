@@ -1,0 +1,21 @@
+{
+  "name": "pothole-montreal",
+  "version": "1.0.0",
+  "scripts": {
+    "test": "node test.mjs",
+    "build": "tsc --noEmit && vite build",
+    "dev": "vite"
+  },
+  "type": "module",
+  "dependencies": {
+    "@dimforge/rapier3d-compat": "^0.21.0",
+    "three": "^0.187.0"
+  },
+  "devDependencies": {
+    "@types/three": "^0.187.0",
+    "playwright": "^1.66.0",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.2"
+  },
+  "private": true
+}

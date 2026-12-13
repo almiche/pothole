@@ -1,0 +1,2307 @@
+{
+  "units": "metres",
+  "handedness": "right",
+  "axes": [
+    "east",
+    "up",
+    "south"
+  ],
+  "sourceAxes": [
+    "east",
+    "up",
+    "north"
+  ],
+  "sourceToRuntime": [
+    1,
+    1,
+    -1
+  ],
+  "glbScale": 1,
+  "applyTransform": false,
+  "spawn": [
+    -120,
+    0.0,
+    -90
+  ],
+  "forward": [
+    1,
+    0,
+    0
+  ],
+  "northTest": [
+    [
+      120,
+      0,
+      0
+    ],
+    [
+      120,
+      0,
+      -90
+    ]
+  ],
+  "eastTest": [
+    [
+      -120,
+      0,
+      -90
+    ],
+    [
+      0,
+      0,
+      -90
+    ]
+  ],
+  "boxes": [
+    {
+      "id": "Asphalt",
+      "center": [
+        60,
+        -0.2,
+        -45
+      ],
+      "halfExtents": [
+        201.0,
+        0.2,
+        156.0
+      ],
+      "rotationXYZ": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "Ramp",
+      "center": [
+        29.03500875310393,
+        0.7824633618914,
+        7
+      ],
+      "halfExtents": [
+        7.069661,
+        0.25,
+        3.0
+      ],
+      "rotationXYZ": [
+        0,
+        0,
+        0.14049677546336733
+      ]
+    },
+    {
+      "id": "Curb193",
+      "center": [
+        -58.5,
+        0.075,
+        47.5
+      ],
+      "halfExtents": [
+        52.5,
+        0.075,
+        34.5
+      ],
+      "rotationXYZ": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "Curb455",
+      "center": [
+        -58.5,
+        0.075,
+        -46.5
+      ],
+      "halfExtents": [
+        52.5,
+        0.075,
+        33.5
+      ],
+      "rotationXYZ": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "Curb681",
+      "center": [
+        -58.5,
+        0.075,
+        -136.0
+      ],
+      "halfExtents": [
+        52.5,
+        0.075,
+        36.0
+      ],
+      "rotationXYZ": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "Curb1033",
+      "center": [
+        58.0,
+        0.075,
+        47.5
+      ],
+      "halfExtents": [
+        52.0,
+        0.075,
+        34.5
+      ],
+      "rotationXYZ": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "Curb1295",
+      "center": [
+        58.0,
+        0.075,
+        -46.5
+      ],
+      "halfExtents": [
+        52.0,
+        0.075,
+        33.5
+      ],
+      "rotationXYZ": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "Curb1521",
+      "center": [
+        57.5,
+        0.075,
+        -138.5
+      ],
+      "halfExtents": [
+        51.5,
+        0.075,
+        33.5
+      ],
+      "rotationXYZ": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "Curb1873",
+      "center": [
+        180.5,
+        0.075,
+        47.5
+      ],
+      "halfExtents": [
+        50.5,
+        0.075,
+        34.5
+      ],
+      "rotationXYZ": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "Curb2135",
+      "center": [
+        180.5,
+        0.075,
+        -46.5
+      ],
+      "halfExtents": [
+        50.5,
+        0.075,
+        33.5
+      ],
+      "rotationXYZ": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "Curb2361",
+      "center": [
+        180.5,
+        0.075,
+        -136.0
+      ],
+      "halfExtents": [
+        50.5,
+        0.075,
+        36.0
+      ],
+      "rotationXYZ": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "Queen_Elizabeth",
+      "center": [
+        54.0,
+        31.899999618530273,
+        -46.0
+      ],
+      "halfExtents": [
+        43.0,
+        31.9,
+        22.150002
+      ],
+      "rotationXYZ": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "Sun_Life",
+      "center": [
+        -59.0,
+        42.0,
+        -139.0
+      ],
+      "halfExtents": [
+        40.139999,
+        42.0,
+        18.639999
+      ],
+      "rotationXYZ": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "Price_Quebec_Crossover",
+      "center": [
+        205.0,
+        33.599998474121094,
+        -47.0
+      ],
+      "halfExtents": [
+        12.975006,
+        33.599998,
+        11.005001
+      ],
+      "rotationXYZ": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "Turquoise_Drum",
+      "center": [
+        27.0,
+        43.0,
+        -141.0
+      ],
+      "halfExtents": [
+        17.0,
+        43.0,
+        15.350002
+      ],
+      "rotationXYZ": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "Offset_Loft",
+      "center": [
+        79.0,
+        32.5,
+        -143.0
+      ],
+      "halfExtents": [
+        17.5,
+        32.5,
+        15.350002
+      ],
+      "rotationXYZ": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "Solar_Fins",
+      "center": [
+        148.0,
+        48.5,
+        -47.0
+      ],
+      "halfExtents": [
+        17.0,
+        48.5,
+        15.349999
+      ],
+      "rotationXYZ": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "Turquoise_Drum.001",
+      "center": [
+        33.0,
+        31.81999969482422,
+        120.0
+      ],
+      "halfExtents": [
+        17.0,
+        31.82,
+        15.350002
+      ],
+      "rotationXYZ": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "Solar_Fins.002",
+      "center": [
+        -156.0,
+        50.439998626708984,
+        -51.0
+      ],
+      "halfExtents": [
+        17.0,
+        50.439999,
+        15.349998
+      ],
+      "rotationXYZ": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "Turquoise_Drum.002",
+      "center": [
+        -156.0,
+        18.920000076293945,
+        -139.0
+      ],
+      "halfExtents": [
+        17.0,
+        18.92,
+        15.350002
+      ],
+      "rotationXYZ": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "Offset_Loft.003",
+      "center": [
+        268.0,
+        19.174999237060547,
+        -134.0
+      ],
+      "halfExtents": [
+        17.5,
+        19.174999,
+        15.350002
+      ],
+      "rotationXYZ": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "Solar_Fins.003",
+      "center": [
+        265.0,
+        35.88999938964844,
+        -40.0
+      ],
+      "halfExtents": [
+        17.0,
+        35.889999,
+        15.349999
+      ],
+      "rotationXYZ": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "Turquoise_Drum.003",
+      "center": [
+        195.0,
+        38.27000045776367,
+        -213.0
+      ],
+      "halfExtents": [
+        17.0,
+        38.27,
+        15.350006
+      ],
+      "rotationXYZ": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "Offset_Loft.004",
+      "center": [
+        127.0,
+        33.79999923706055,
+        -213.0
+      ],
+      "halfExtents": [
+        17.5,
+        33.799999,
+        15.350006
+      ],
+      "rotationXYZ": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "Solar_Fins.004",
+      "center": [
+        -24.0,
+        21.34000015258789,
+        -212.0
+      ],
+      "halfExtents": [
+        17.0,
+        21.34,
+        15.350006
+      ],
+      "rotationXYZ": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "Square_Victoria_OACI",
+      "center": [
+        97.56251525878906,
+        3.0250000953674316,
+        21.0
+      ],
+      "halfExtents": [
+        5.377483,
+        2.875,
+        2.575001
+      ],
+      "rotationXYZ": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "Bonaventure",
+      "center": [
+        -19.279998779296875,
+        2.955000162124634,
+        21.0
+      ],
+      "halfExtents": [
+        5.22,
+        2.805,
+        2.9
+      ],
+      "rotationXYZ": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "McGill",
+      "center": [
+        14.720000267028809,
+        2.955000162124634,
+        -112.0
+      ],
+      "halfExtents": [
+        5.22,
+        2.805,
+        2.574997
+      ],
+      "rotationXYZ": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "Place_des_Arts",
+      "center": [
+        137.72000122070312,
+        2.955000162124634,
+        -112.0
+      ],
+      "halfExtents": [
+        5.220001,
+        2.805,
+        2.76667
+      ],
+      "rotationXYZ": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "Garage",
+      "center": [
+        -100.0,
+        4.149999618530273,
+        -112.34500122070312
+      ],
+      "halfExtents": [
+        9.349998,
+        4.0,
+        8.605
+      ],
+      "rotationXYZ": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "Market",
+      "center": [
+        -24.0,
+        4.149999618530273,
+        -111.34500122070312
+      ],
+      "halfExtents": [
+        13.349999,
+        4.0,
+        8.605
+      ],
+      "rotationXYZ": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "Apartment",
+      "center": [
+        -96.0,
+        10.675000190734863,
+        26.654998779296875
+      ],
+      "halfExtents": [
+        10.849998,
+        10.525001,
+        8.605
+      ],
+      "rotationXYZ": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "Bus_Shelter",
+      "center": [
+        100.69000244140625,
+        2.174999952316284,
+        -107.0
+      ],
+      "halfExtents": [
+        6.810001,
+        2.025,
+        1.860001
+      ],
+      "rotationXYZ": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "Marie_Reine_du_Monde",
+      "center": [
+        -87.0,
+        24.600000381469727,
+        58.82500076293945
+      ],
+      "halfExtents": [
+        20.5,
+        24.6,
+        20.575001
+      ],
+      "rotationXYZ": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "Notre_Dame_de_Montreal",
+      "center": [
+        88.0,
+        27.5,
+        125.28750610351562
+      ],
+      "halfExtents": [
+        21.323677,
+        27.5,
+        22.687504
+      ],
+      "rotationXYZ": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "Shopify_Montreal",
+      "center": [
+        -36.0,
+        15.65999984741211,
+        53.064998626708984
+      ],
+      "halfExtents": [
+        21.900002,
+        15.66,
+        17.465
+      ],
+      "rotationXYZ": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "tree(-59, -3, -16)",
+      "center": [
+        -92,
+        2,
+        -30
+      ],
+      "halfExtents": [
+        0.3,
+        2.0,
+        0.3
+      ],
+      "rotationXYZ": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "tree(-59, -3, 16)",
+      "center": [
+        -92,
+        2,
+        -62
+      ],
+      "halfExtents": [
+        0.3,
+        2.0,
+        0.3
+      ],
+      "rotationXYZ": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "tree(-59, -2, -16)",
+      "center": [
+        -81,
+        2,
+        -30
+      ],
+      "halfExtents": [
+        0.3,
+        2.0,
+        0.3
+      ],
+      "rotationXYZ": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "tree(-59, -2, 16)",
+      "center": [
+        -81,
+        2,
+        -62
+      ],
+      "halfExtents": [
+        0.3,
+        2.0,
+        0.3
+      ],
+      "rotationXYZ": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "tree(-59, -1, -16)",
+      "center": [
+        -70,
+        2,
+        -30
+      ],
+      "halfExtents": [
+        0.3,
+        2.0,
+        0.3
+      ],
+      "rotationXYZ": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "tree(-59, -1, 16)",
+      "center": [
+        -70,
+        2,
+        -62
+      ],
+      "halfExtents": [
+        0.3,
+        2.0,
+        0.3
+      ],
+      "rotationXYZ": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "tree(-59, 1, -16)",
+      "center": [
+        -48,
+        2,
+        -30
+      ],
+      "halfExtents": [
+        0.3,
+        2.0,
+        0.3
+      ],
+      "rotationXYZ": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "tree(-59, 1, 16)",
+      "center": [
+        -48,
+        2,
+        -62
+      ],
+      "halfExtents": [
+        0.3,
+        2.0,
+        0.3
+      ],
+      "rotationXYZ": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "tree(-59, 2, -16)",
+      "center": [
+        -37,
+        2,
+        -30
+      ],
+      "halfExtents": [
+        0.3,
+        2.0,
+        0.3
+      ],
+      "rotationXYZ": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "tree(-59, 2, 16)",
+      "center": [
+        -37,
+        2,
+        -62
+      ],
+      "halfExtents": [
+        0.3,
+        2.0,
+        0.3
+      ],
+      "rotationXYZ": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "tree(-59, 3, -16)",
+      "center": [
+        -26,
+        2,
+        -30
+      ],
+      "halfExtents": [
+        0.3,
+        2.0,
+        0.3
+      ],
+      "rotationXYZ": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "tree(-59, 3, 16)",
+      "center": [
+        -26,
+        2,
+        -62
+      ],
+      "halfExtents": [
+        0.3,
+        2.0,
+        0.3
+      ],
+      "rotationXYZ": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "monument-59",
+      "center": [
+        -59,
+        1,
+        -46
+      ],
+      "halfExtents": [
+        4.0,
+        1.0,
+        4.0
+      ],
+      "rotationXYZ": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "tree(60, -3, -16)",
+      "center": [
+        27,
+        2,
+        62
+      ],
+      "halfExtents": [
+        0.3,
+        2.0,
+        0.3
+      ],
+      "rotationXYZ": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "tree(60, -3, 16)",
+      "center": [
+        27,
+        2,
+        30
+      ],
+      "halfExtents": [
+        0.3,
+        2.0,
+        0.3
+      ],
+      "rotationXYZ": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "tree(60, -2, -16)",
+      "center": [
+        38,
+        2,
+        62
+      ],
+      "halfExtents": [
+        0.3,
+        2.0,
+        0.3
+      ],
+      "rotationXYZ": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "tree(60, -2, 16)",
+      "center": [
+        38,
+        2,
+        30
+      ],
+      "halfExtents": [
+        0.3,
+        2.0,
+        0.3
+      ],
+      "rotationXYZ": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "tree(60, -1, -16)",
+      "center": [
+        49,
+        2,
+        62
+      ],
+      "halfExtents": [
+        0.3,
+        2.0,
+        0.3
+      ],
+      "rotationXYZ": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "tree(60, -1, 16)",
+      "center": [
+        49,
+        2,
+        30
+      ],
+      "halfExtents": [
+        0.3,
+        2.0,
+        0.3
+      ],
+      "rotationXYZ": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "tree(60, 1, -16)",
+      "center": [
+        71,
+        2,
+        62
+      ],
+      "halfExtents": [
+        0.3,
+        2.0,
+        0.3
+      ],
+      "rotationXYZ": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "tree(60, 1, 16)",
+      "center": [
+        71,
+        2,
+        30
+      ],
+      "halfExtents": [
+        0.3,
+        2.0,
+        0.3
+      ],
+      "rotationXYZ": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "tree(60, 2, -16)",
+      "center": [
+        82,
+        2,
+        62
+      ],
+      "halfExtents": [
+        0.3,
+        2.0,
+        0.3
+      ],
+      "rotationXYZ": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "tree(60, 2, 16)",
+      "center": [
+        82,
+        2,
+        30
+      ],
+      "halfExtents": [
+        0.3,
+        2.0,
+        0.3
+      ],
+      "rotationXYZ": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "tree(60, 3, -16)",
+      "center": [
+        93,
+        2,
+        62
+      ],
+      "halfExtents": [
+        0.3,
+        2.0,
+        0.3
+      ],
+      "rotationXYZ": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "tree(60, 3, 16)",
+      "center": [
+        93,
+        2,
+        30
+      ],
+      "halfExtents": [
+        0.3,
+        2.0,
+        0.3
+      ],
+      "rotationXYZ": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "monument60",
+      "center": [
+        60,
+        1,
+        46
+      ],
+      "halfExtents": [
+        7.5,
+        1.0,
+        7.5
+      ],
+      "rotationXYZ": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "festival0",
+      "center": [
+        150,
+        4,
+        -162
+      ],
+      "halfExtents": [
+        1.5,
+        4.0,
+        2.0
+      ],
+      "rotationXYZ": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "festival1",
+      "center": [
+        156,
+        4,
+        -162
+      ],
+      "halfExtents": [
+        1.5,
+        4.0,
+        2.0
+      ],
+      "rotationXYZ": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "festival2",
+      "center": [
+        162,
+        4,
+        -162
+      ],
+      "halfExtents": [
+        1.5,
+        4.0,
+        2.0
+      ],
+      "rotationXYZ": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "festival3",
+      "center": [
+        168,
+        4,
+        -162
+      ],
+      "halfExtents": [
+        1.5,
+        4.0,
+        2.0
+      ],
+      "rotationXYZ": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "festival4",
+      "center": [
+        174,
+        4,
+        -162
+      ],
+      "halfExtents": [
+        1.5,
+        4.0,
+        2.0
+      ],
+      "rotationXYZ": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "festival5",
+      "center": [
+        180,
+        4,
+        -162
+      ],
+      "halfExtents": [
+        1.5,
+        4.0,
+        2.0
+      ],
+      "rotationXYZ": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "festival6",
+      "center": [
+        186,
+        4,
+        -162
+      ],
+      "halfExtents": [
+        1.5,
+        4.0,
+        2.0
+      ],
+      "rotationXYZ": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "festival7",
+      "center": [
+        192,
+        4,
+        -162
+      ],
+      "halfExtents": [
+        1.5,
+        4.0,
+        2.0
+      ],
+      "rotationXYZ": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "festival8",
+      "center": [
+        198,
+        4,
+        -162
+      ],
+      "halfExtents": [
+        1.5,
+        4.0,
+        2.0
+      ],
+      "rotationXYZ": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "festival9",
+      "center": [
+        204,
+        4,
+        -162
+      ],
+      "halfExtents": [
+        1.5,
+        4.0,
+        2.0
+      ],
+      "rotationXYZ": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "festival10",
+      "center": [
+        210,
+        4,
+        -162
+      ],
+      "halfExtents": [
+        1.5,
+        4.0,
+        2.0
+      ],
+      "rotationXYZ": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "deck",
+      "center": [
+        184,
+        4.4,
+        53
+      ],
+      "halfExtents": [
+        36.0,
+        4.4,
+        16.0
+      ],
+      "rotationXYZ": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "boutique_0",
+      "center": [
+        -85.5,
+        2.38,
+        -108.15
+      ],
+      "halfExtents": [
+        4.3,
+        2.38,
+        2.8
+      ],
+      "rotationXYZ": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "boutique_1",
+      "center": [
+        -76.9,
+        2.38,
+        -108.15
+      ],
+      "halfExtents": [
+        4.3,
+        2.38,
+        2.8
+      ],
+      "rotationXYZ": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "boutique_2",
+      "center": [
+        -68.3,
+        2.38,
+        -108.15
+      ],
+      "halfExtents": [
+        4.3,
+        2.38,
+        2.8
+      ],
+      "rotationXYZ": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "boutique_3",
+      "center": [
+        -59.7,
+        2.38,
+        -108.15
+      ],
+      "halfExtents": [
+        4.3,
+        2.38,
+        2.8
+      ],
+      "rotationXYZ": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "boutique_4",
+      "center": [
+        -51.1,
+        2.38,
+        -108.15
+      ],
+      "halfExtents": [
+        4.3,
+        2.38,
+        2.8
+      ],
+      "rotationXYZ": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "boutique_5",
+      "center": [
+        -42.5,
+        2.38,
+        -108.15
+      ],
+      "halfExtents": [
+        4.3,
+        2.38,
+        2.8
+      ],
+      "rotationXYZ": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "boutique_6",
+      "center": [
+        26.7,
+        2.38,
+        -111.95
+      ],
+      "halfExtents": [
+        4.3,
+        2.38,
+        2.8
+      ],
+      "rotationXYZ": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "boutique_7",
+      "center": [
+        35.3,
+        2.38,
+        -111.95
+      ],
+      "halfExtents": [
+        4.3,
+        2.38,
+        2.8
+      ],
+      "rotationXYZ": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "boutique_8",
+      "center": [
+        43.9,
+        2.38,
+        -111.95
+      ],
+      "halfExtents": [
+        4.3,
+        2.38,
+        2.8
+      ],
+      "rotationXYZ": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "boutique_9",
+      "center": [
+        52.5,
+        2.38,
+        -111.95
+      ],
+      "halfExtents": [
+        4.3,
+        2.38,
+        2.8
+      ],
+      "rotationXYZ": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "boutique_10",
+      "center": [
+        61.099999999999994,
+        2.38,
+        -111.95
+      ],
+      "halfExtents": [
+        4.3,
+        2.38,
+        2.8
+      ],
+      "rotationXYZ": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "boutique_11",
+      "center": [
+        69.69999999999999,
+        2.38,
+        -111.95
+      ],
+      "halfExtents": [
+        4.3,
+        2.38,
+        2.8
+      ],
+      "rotationXYZ": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "boutique_12",
+      "center": [
+        78.3,
+        2.38,
+        -111.95
+      ],
+      "halfExtents": [
+        4.3,
+        2.38,
+        2.8
+      ],
+      "rotationXYZ": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "boutique_13",
+      "center": [
+        86.9,
+        2.38,
+        -111.95
+      ],
+      "halfExtents": [
+        4.3,
+        2.38,
+        2.8
+      ],
+      "rotationXYZ": [
+        0,
+        0,
+        0
+      ]
+    }
+  ],
+  "signs": [
+    {
+      "text": "rue Sainte-Catherine Ouest",
+      "position": [
+        -13.90999984741211,
+        2.994999885559082,
+        -78.9000015258789
+      ],
+      "normal": [
+        -1,
+        0,
+        0
+      ]
+    },
+    {
+      "text": "ARRÊT",
+      "position": [
+        -13.90999984741211,
+        2.25,
+        -78.9000015258789
+      ],
+      "normal": [
+        -1,
+        0,
+        0
+      ]
+    },
+    {
+      "text": "rue Sainte-Catherine Ouest",
+      "position": [
+        137.91000366210938,
+        2.994999885559082,
+        -101.0999984741211
+      ],
+      "normal": [
+        1,
+        0,
+        0
+      ]
+    },
+    {
+      "text": "ARRÊT",
+      "position": [
+        137.91000366210938,
+        2.25,
+        -101.0999984741211
+      ],
+      "normal": [
+        1,
+        0,
+        0
+      ]
+    },
+    {
+      "text": "boulevard René-Lévesque Ouest",
+      "position": [
+        105.88999938964844,
+        2.994999885559082,
+        15.0
+      ],
+      "normal": [
+        -1,
+        0,
+        0
+      ]
+    },
+    {
+      "text": "rue Peel",
+      "position": [
+        -109.0,
+        2.994999885559082,
+        -75.88999938964844
+      ],
+      "normal": [
+        0,
+        0,
+        1
+      ]
+    },
+    {
+      "text": "rue du Square-Victoria",
+      "position": [
+        108.0,
+        2.994999885559082,
+        17.110000610351562
+      ],
+      "normal": [
+        0,
+        0,
+        1
+      ]
+    }
+  ],
+  "placements": [
+    {
+      "node": "Queen_Elizabeth",
+      "asset": "Queen_Elizabeth.glb",
+      "position": [
+        54.0,
+        0.0,
+        -46.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    {
+      "node": "Sun_Life",
+      "asset": "Sun_Life.glb",
+      "position": [
+        -59.0,
+        0.0,
+        -139.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    {
+      "node": "Price_Quebec_Crossover",
+      "asset": "Price_Quebec_Crossover.glb",
+      "position": [
+        205.0,
+        0.0,
+        -47.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    {
+      "node": "Turquoise_Drum",
+      "asset": "Turquoise_Drum.glb",
+      "position": [
+        27.0,
+        0.0,
+        -141.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    {
+      "node": "Offset_Loft",
+      "asset": "Offset_Loft.glb",
+      "position": [
+        79.0,
+        0.0,
+        -143.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    {
+      "node": "Solar_Fins",
+      "asset": "Solar_Fins.glb",
+      "position": [
+        148.0,
+        0.0,
+        -47.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    {
+      "node": "Turquoise_Drum.001",
+      "asset": "Turquoise_Drum.glb",
+      "position": [
+        33.0,
+        0.0,
+        120.0
+      ],
+      "scale": [
+        1.0,
+        0.7400000095367432,
+        1.0
+      ]
+    },
+    {
+      "node": "Solar_Fins.002",
+      "asset": "Solar_Fins.glb",
+      "position": [
+        -156.0,
+        0.0,
+        -51.0
+      ],
+      "scale": [
+        1.0,
+        1.0399999618530273,
+        1.0
+      ]
+    },
+    {
+      "node": "Turquoise_Drum.002",
+      "asset": "Turquoise_Drum.glb",
+      "position": [
+        -156.0,
+        0.0,
+        -139.0
+      ],
+      "scale": [
+        1.0,
+        0.4399999976158142,
+        1.0
+      ]
+    },
+    {
+      "node": "Offset_Loft.003",
+      "asset": "Offset_Loft.glb",
+      "position": [
+        268.0,
+        0.0,
+        -134.0
+      ],
+      "scale": [
+        1.0,
+        0.5899999737739563,
+        1.0
+      ]
+    },
+    {
+      "node": "Solar_Fins.003",
+      "asset": "Solar_Fins.glb",
+      "position": [
+        265.0,
+        0.0,
+        -40.0
+      ],
+      "scale": [
+        1.0,
+        0.7400000095367432,
+        1.0
+      ]
+    },
+    {
+      "node": "Turquoise_Drum.003",
+      "asset": "Turquoise_Drum.glb",
+      "position": [
+        195.0,
+        0.0,
+        -213.0
+      ],
+      "scale": [
+        1.0,
+        0.8899999856948853,
+        1.0
+      ]
+    },
+    {
+      "node": "Offset_Loft.004",
+      "asset": "Offset_Loft.glb",
+      "position": [
+        127.0,
+        0.0,
+        -213.0
+      ],
+      "scale": [
+        1.0,
+        1.0399999618530273,
+        1.0
+      ]
+    },
+    {
+      "node": "Solar_Fins.004",
+      "asset": "Solar_Fins.glb",
+      "position": [
+        -24.0,
+        0.0,
+        -212.0
+      ],
+      "scale": [
+        1.0,
+        0.4399999976158142,
+        1.0
+      ]
+    },
+    {
+      "node": "Dorchester",
+      "asset": "Dorchester.glb",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    {
+      "node": "Square_Victoria",
+      "asset": "Square_Victoria.glb",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    {
+      "node": "Square_Victoria_OACI",
+      "asset": "Square_Victoria_OACI.glb",
+      "position": [
+        97.0,
+        0.0,
+        21.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    {
+      "node": "Bonaventure",
+      "asset": "Bonaventure.glb",
+      "position": [
+        -20.0,
+        0.0,
+        21.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    {
+      "node": "McGill",
+      "asset": "McGill.glb",
+      "position": [
+        14.0,
+        0.0,
+        -112.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    {
+      "node": "Place_des_Arts",
+      "asset": "Place_des_Arts.glb",
+      "position": [
+        137.0,
+        0.0,
+        -112.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    {
+      "node": "Garage",
+      "asset": null,
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    {
+      "node": "Market",
+      "asset": null,
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    {
+      "node": "Apartment",
+      "asset": null,
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    {
+      "node": "Bus_Shelter",
+      "asset": null,
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    {
+      "node": "Festival",
+      "asset": "Festival.glb",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    {
+      "node": "Parking_Deck",
+      "asset": null,
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    {
+      "node": "Marie_Reine_du_Monde",
+      "asset": "Marie_Reine_du_Monde.glb",
+      "position": [
+        -87.0,
+        0.0,
+        58.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    {
+      "node": "Notre_Dame_de_Montreal",
+      "asset": "Notre_Dame_de_Montreal.glb",
+      "position": [
+        88.0,
+        0.0,
+        125.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    {
+      "node": "Shopify_Montreal",
+      "asset": "Shopify_Montreal.glb",
+      "position": [
+        -36.0,
+        0.0,
+        52.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    }
+  ],
+  "roadsX": [
+    -120,
+    0,
+    120,
+    240
+  ],
+  "widthsX": [
+    18,
+    12,
+    20,
+    18
+  ],
+  "roadsZ": [
+    90,
+    0,
+    -90,
+    -180
+  ],
+  "widthsZ": [
+    16,
+    26,
+    20,
+    16
+  ],
+  "garage": [
+    -120,
+    0,
+    -90
+  ],
+  "market": [
+    0,
+    0,
+    -90
+  ],
+  "busBay": [
+    101,
+    0,
+    -101
+  ],
+  "festival": [
+    175,
+    0,
+    -130
+  ],
+  "apartments": [
+    -120,
+    0,
+    0
+  ],
+  "loading": [
+    0,
+    0,
+    0
+  ],
+  "bend": [
+    120,
+    0,
+    0
+  ],
+  "patrol": [
+    [
+      240,
+      0,
+      0
+    ],
+    [
+      120,
+      0,
+      0
+    ],
+    [
+      120,
+      0,
+      -90
+    ]
+  ],
+  "exits": [
+    [
+      120,
+      0,
+      -180
+    ],
+    [
+      240,
+      0,
+      -90
+    ]
+  ],
+  "futureJump": [
+    [
+      152,
+      0,
+      55
+    ],
+    [
+      206,
+      0,
+      55
+    ]
+  ],
+  "boost": {
+    "center": [
+      -56,
+      1,
+      6
+    ],
+    "halfExtents": [
+      8,
+      1,
+      2.5
+    ],
+    "direction": [
+      1,
+      0,
+      0
+    ]
+  },
+  "jump": {
+    "start": [
+      22,
+      0.04,
+      7
+    ],
+    "lip": [
+      36,
+      2.02,
+      7
+    ],
+    "landing": [
+      63,
+      0,
+      7
+    ],
+    "bypassZ": -5
+  },
+  "winter": [
+    {
+      "id": "market-east",
+      "surface": "PackedSnow",
+      "center": [
+        -56,
+        0,
+        -94
+      ],
+      "halfExtents": [
+        42.0,
+        0.06,
+        3.0
+      ]
+    },
+    {
+      "id": "market-ice",
+      "surface": "Ice",
+      "center": [
+        58,
+        0,
+        -86
+      ],
+      "halfExtents": [
+        40.0,
+        0.06,
+        3.0
+      ]
+    }
+  ]
+}

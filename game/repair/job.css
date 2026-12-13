@@ -1,0 +1,38 @@
+.working :is(header,footer,#call,#event){display:none}
+#job{pointer-events:none;position:absolute;inset:0;font:bold clamp(12px,1.35vw,19px)/1.6 Arial;color:#fff8de}
+#job :is(aside,article,time){position:absolute;padding:.55em 1.15em;background:#0b1c29f5;box-shadow:4px 5px #080917;border:2px solid #080917;transform:skew(-5deg)}
+#job aside{left:3vw;top:16vh;border-left:7px solid #ffd148;color:#8cf9ed;letter-spacing:.035em}
+.working #job aside{top:4vh}
+#job strong{display:block;color:#fff4d3;font:italic 900 1.27em/1.5 Arial;letter-spacing:0}
+#job article{bottom:4vh;left:50%;transform:translateX(-50%) skew(-5deg);white-space:nowrap;font-size:min(1em,1.46vw)}
+#job time{right:3vw;top:4vh;font:italic 1000 1.8em Arial;padding:.36em .72em}
+#job em{position:absolute;left:58%;top:34%;color:#edff66;font:italic 1000 4vw Arial;transform:rotate(-11deg);text-shadow:3px 4px #121321}
+.track{background:linear-gradient(90deg,#334557 73%,#acdd31 73%);height:10px;margin:6px 0}
+.track i{display:block;height:100%;background:#fff9de;border-right:4px solid #fa5931}
+body{touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#touchJob{display:flex;position:absolute;bottom:max(16px,env(safe-area-inset-bottom));left:4vw;right:4vw;justify-content:space-between;pointer-events:none}
+#touchJob div{display:flex;gap:5px}
+#touchJob button{pointer-events:auto;touch-action:none;padding:4px;min-width:54px;height:55px;color:#fff4c9;border-radius:12px;font:900 13px Arial;border:2px solid #78d4cf}
+#touchJob button:last-child{color:#eaff69;border-color:#eaff69}
+#touchJob button:active{background:#347374}
+@media(pointer:coarse){
+ footer,#job article{display:none}
+ #job aside{font-size:10px;top:21vh}
+ .working #job aside{top:4vh}
+ #job time{font-size:17px}
+ #job strong{font-size:13px}
+ header,#call{top:3vh}
+ #call button{padding:7px}
+ #job em{font-size:22px}
+}
+@media(max-width:590px){
+ #read{display:none}
+ #touchJob button{min-width:42px;font-size:10px;height:48px}
+ #touchJob div{gap:3px}
+ #touchJob{left:2vw;right:2vw}
+ #job aside{top:12vh}
+}
+html,body{width:100%;height:100%;overflow:hidden}
+body>canvas{position:fixed;inset:0;z-index:-1;width:100vw!important;height:100dvh!important}
+body{isolation:isolate}
+#touchJob{position:fixed}

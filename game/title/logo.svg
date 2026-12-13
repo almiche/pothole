@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 860 397" role="img" aria-label="Pothole Montréal">
+<defs>
+ <linearGradient id="paint" x2="0" y2="1">
+  <stop stop-color="#fffbd0"/><stop offset=".1" stop-color="#ffe66a"/><stop offset=".48" stop-color="#ffca22"/><stop offset=".49" stop-color="#ffae0a"/><stop offset=".82" stop-color="#ff8b0c"/><stop offset="1" stop-color="#ff5811"/>
+ </linearGradient>
+ <linearGradient id="steel" x2="0" y2="1">
+  <stop stop-color="#438496"/><stop offset=".7" stop-color="#14465d"/><stop offset="1" stop-color="#082438"/>
+ </linearGradient>
+ <path id="wheel" d="M49 -3Q100 -3 100 43V115Q100 163 49 163Q-2 163 -2 115V43Q-2 -3 49 -3ZM49 32Q35 32 35 47V113Q35 128 49 128Q63 128 63 113V47Q63 32 49 32Z"/>
+ <g id="type" fill-rule="evenodd">
+  <path d="M0 -7H57Q101 -7 101 36V62Q101 105 58 105H38V169L0 174ZM38 28V71H50Q64 71 64 57V42Q64 28 50 28Z"/>
+  <use xlink:href="#wheel" x="114"/>
+  <path d="M222 0H322V36H291V160H253V36H222Z"/>
+  <path d="M334 0H371V59H399V0H436V160H399V95H371V160H334Z"/>
+  <use xlink:href="#wheel" x="450"/>
+  <path d="M564 0H602V124H645V160H564Z"/>
+  <path d="M657 0L754 -7L748 32L695 35V62H741L736 95H695V125H751L745 164L657 160Z"/>
+ </g>
+</defs>
+<g transform="matrix(1 -.063 -.205 1 80 81)" stroke-linejoin="round" stroke-linecap="round">
+ <g fill="#081325" stroke="#081325">
+  <path stroke-width="14" d="M5 9H736L740 175L23 196Z"/>
+  <use xlink:href="#type" y="19" stroke-width="34"/>
+  <use xlink:href="#type" stroke-width="34"/>
+ </g>
+ <use xlink:href="#type" y="15" stroke="url(#steel)" fill="url(#steel)" stroke-width="23"/>
+ <use xlink:href="#type" stroke="#081325" stroke-width="19"/>
+ <use xlink:href="#type" stroke="#ad3618" stroke-width="6" y="6"/>
+ <use xlink:href="#type" stroke="#fff1a4" stroke-width="5" fill="url(#paint)"/>
+ <g fill="none" stroke="#fffce2" stroke-width="6">
+  <path d="M7 19V0H51M128 26Q134 6 164 5M230 7H286M341 29V7H359M406 7H426M463 26Q471 6 498 5M571 22V7H590M664 18V7L739 2"/>
+ </g>
+ <path fill="#081325" d="M-3 112L18 128L10 129L25 153L4 135L9 134L-3 127M708 162L720 143L723 149L740 132L726 156L722 151L718 164"/>
+ <path fill="#081325" stroke="#081325" stroke-width="10" d="M39 185L743 176L610 205L489 211L470 224L423 220L404 231L348 221L320 225L297 214L91 202Z"/>
+ <path fill="#397287" d="M57 185L714 181L581 201L483 202L455 193L429 196L405 188L363 193L336 190L288 205Z"/>
+ <path fill="#ffca25" d="M98 190L181 189L168 196ZM209 189L276 188L260 200L195 197ZM500 187H562L549 196L485 199ZM588 187L676 185L575 194Z"/>
+ <path fill="#698795" d="M283 207L332 195L365 198L407 192L437 201L455 198L486 208L453 205L432 210L416 202L367 207L344 201Z"/>
+ <path fill="#21495e" d="M323 215L353 212L398 221L444 214L464 217L404 227Z"/>
+ <g stroke="#081325" stroke-width="6" fill="#548298">
+  <path d="M261 220L278 214L289 225L265 230ZM492 222L514 210L527 220L510 229ZM312 232L327 235L316 242Z"/>
+ </g>
+</g>
+<!-- A street blade with four looped roads and a wheel nut at the intersection. -->
+<g transform="translate(442 308) rotate(-3.6) skewX(-7)">
+ <rect x="-270" y="-59" width="540" height="130" rx="29" fill="#091628"/>
+ <rect x="-268" y="-65" width="536" height="121" rx="27" fill="#c3d9d7" stroke="#091628" stroke-width="11"/>
+ <rect x="-261" y="-60" width="522" height="107" rx="21" fill="#fff9e9"/>
+ <text x="-217" y="24" font-family="Arial,Helvetica,sans-serif" font-weight="900" font-size="88" textLength="354" lengthAdjust="spacingAndGlyphs" fill="#0a1527">Montréal</text>
+ <circle cx="-239" cy="-7" r="7" fill="#617580"/>
+ <g transform="translate(198 -6)">
+  <g fill="none" stroke="#e3222c" stroke-width="9" stroke-linejoin="round">
+   <path id="turn" d="M-10 -10L-21 -28C-29 -45 -4 -51 0 -36C4 -51 29 -45 21 -28L10 -10"/>
+   <use xlink:href="#turn" transform="rotate(90)"/>
+   <use xlink:href="#turn" transform="rotate(180)"/>
+   <use xlink:href="#turn" transform="rotate(270)"/>
+  </g>
+  <path fill="#e3222c" fill-rule="evenodd" d="M0 -17L15 -9V9L0 17L-15 9V-9ZM0 -7L-6 -3V3L0 7L6 3V-3Z"/>
+ </g>
+</g></svg>

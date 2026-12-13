@@ -1,0 +1,387 @@
+{
+  "file": "citizens.glb",
+  "units": "m",
+  "pivot": "ground between ankles",
+  "bones": {
+    "Hips": null,
+    "Spine": "Hips",
+    "Chest": "Spine",
+    "Neck": "Chest",
+    "Head": "Neck",
+    "LeftShoulder": "Chest",
+    "LeftUpperArm": "LeftShoulder",
+    "LeftLowerArm": "LeftUpperArm",
+    "LeftHand": "LeftLowerArm",
+    "LeftUpperLeg": "Hips",
+    "LeftLowerLeg": "LeftUpperLeg",
+    "LeftFoot": "LeftLowerLeg",
+    "RightShoulder": "Chest",
+    "RightUpperArm": "RightShoulder",
+    "RightLowerArm": "RightUpperArm",
+    "RightHand": "RightLowerArm",
+    "RightUpperLeg": "Hips",
+    "RightLowerLeg": "RightUpperLeg",
+    "RightFoot": "RightLowerLeg"
+  },
+  "sockets": {
+    "hair": "Head",
+    "leftGrip": "LeftHand",
+    "rightGrip": "RightHand"
+  },
+  "meshes": {
+    "Young_Woman": {
+      "slots": [
+        "Skin",
+        "Thread",
+        "Hair"
+      ],
+      "triangles": 4828,
+      "crowdTriangles": 2945
+    },
+    "Older_Woman": {
+      "slots": [
+        "Skin",
+        "Thread",
+        "Hair"
+      ],
+      "triangles": 5035,
+      "crowdTriangles": 3071
+    },
+    "Woman": {
+      "slots": [
+        "Skin"
+      ],
+      "triangles": 92,
+      "crowdTriangles": 44
+    },
+    "Young_Man": {
+      "slots": [
+        "Skin",
+        "Thread",
+        "Hair"
+      ],
+      "triangles": 4069,
+      "crowdTriangles": 2481
+    },
+    "Older_Man": {
+      "slots": [
+        "Skin",
+        "Thread",
+        "Hair"
+      ],
+      "triangles": 4259,
+      "crowdTriangles": 2596
+    },
+    "Man": {
+      "slots": [
+        "Skin"
+      ],
+      "triangles": 92,
+      "crowdTriangles": 44
+    },
+    "Sweep": {
+      "slots": [
+        "Hair"
+      ],
+      "triangles": 668,
+      "crowdTriangles": 326
+    },
+    "SweepUnderHat": {
+      "slots": [
+        "Hair"
+      ],
+      "triangles": 324,
+      "crowdTriangles": 158
+    },
+    "Toque_Sweep": {
+      "slots": [
+        "Fabric",
+        "Thread"
+      ],
+      "triangles": 448,
+      "crowdTriangles": 394
+    },
+    "Puff": {
+      "slots": [
+        "Hair"
+      ],
+      "triangles": 3100,
+      "crowdTriangles": 1518
+    },
+    "PuffUnderHat": {
+      "slots": [
+        "Hair"
+      ],
+      "triangles": 756,
+      "crowdTriangles": 370
+    },
+    "Toque_Puff": {
+      "slots": [
+        "Fabric",
+        "Thread"
+      ],
+      "triangles": 448,
+      "crowdTriangles": 394
+    },
+    "Bob": {
+      "slots": [
+        "Hair"
+      ],
+      "triangles": 1000,
+      "crowdTriangles": 880
+    },
+    "BobUnderHat": {
+      "slots": [
+        "Hair"
+      ],
+      "triangles": 540,
+      "crowdTriangles": 474
+    },
+    "Toque_Bob": {
+      "slots": [
+        "Fabric",
+        "Thread"
+      ],
+      "triangles": 448,
+      "crowdTriangles": 394
+    },
+    "Crop": {
+      "slots": [
+        "Hair"
+      ],
+      "triangles": 866,
+      "crowdTriangles": 762
+    },
+    "CropUnderHat": {
+      "slots": [
+        "Hair"
+      ],
+      "triangles": 324,
+      "crowdTriangles": 284
+    },
+    "Toque_Crop": {
+      "slots": [
+        "Fabric",
+        "Thread"
+      ],
+      "triangles": 448,
+      "crowdTriangles": 394
+    },
+    "BareHands": {
+      "slots": [
+        "Skin"
+      ],
+      "triangles": 1112,
+      "crowdTriangles": 544
+    },
+    "Gloves": {
+      "slots": [
+        "Thread"
+      ],
+      "triangles": 648,
+      "crowdTriangles": 316
+    },
+    "Summer_Woman_Campus": {
+      "slots": [
+        "Thread",
+        "Skin",
+        "Fabric"
+      ],
+      "triangles": 3220,
+      "crowdTriangles": 1576
+    },
+    "Summer_Woman_Shift": {
+      "slots": [
+        "Thread",
+        "Skin",
+        "Fabric"
+      ],
+      "triangles": 3168,
+      "crowdTriangles": 1551
+    },
+    "Winter_Woman_Campus": {
+      "slots": [
+        "Thread",
+        "Fabric"
+      ],
+      "triangles": 3628,
+      "crowdTriangles": 1776
+    },
+    "Winter_Woman_Shift": {
+      "slots": [
+        "Thread",
+        "Fabric"
+      ],
+      "triangles": 3576,
+      "crowdTriangles": 1751
+    },
+    "Summer_Man_Campus": {
+      "slots": [
+        "Thread",
+        "Skin",
+        "Fabric"
+      ],
+      "triangles": 3220,
+      "crowdTriangles": 1576
+    },
+    "Summer_Man_Shift": {
+      "slots": [
+        "Thread",
+        "Skin",
+        "Fabric"
+      ],
+      "triangles": 3168,
+      "crowdTriangles": 1551
+    },
+    "Winter_Man_Campus": {
+      "slots": [
+        "Thread",
+        "Fabric"
+      ],
+      "triangles": 3628,
+      "crowdTriangles": 1776
+    },
+    "Winter_Man_Shift": {
+      "slots": [
+        "Thread",
+        "Fabric"
+      ],
+      "triangles": 3576,
+      "crowdTriangles": 1751
+    }
+  },
+  "choices": {
+    "body": [
+      "Man",
+      "Woman"
+    ],
+    "age": [
+      "Young",
+      "Older"
+    ],
+    "outfit": [
+      "Campus",
+      "Shift"
+    ],
+    "hair": [
+      "Sweep",
+      "Puff",
+      "Bob",
+      "Crop"
+    ]
+  },
+  "palette_sRGB": {
+    "Skin": [
+      "f6b585",
+      "bc6544",
+      "8f4833",
+      "5b3027"
+    ],
+    "Hair": [
+      "40172b",
+      "93492b",
+      "efb858",
+      "d7d6da"
+    ],
+    "Fabric": [
+      "168584",
+      "b83c48",
+      "684881",
+      "ffab1c",
+      "265885"
+    ]
+  },
+  "order": [
+    "body",
+    "age",
+    "outfit",
+    "hair",
+    "Skin",
+    "Hair",
+    "Fabric"
+  ],
+  "examples": [
+    [
+      "Woman",
+      "Young",
+      "Campus",
+      "Puff",
+      1,
+      0,
+      3
+    ],
+    [
+      "Man",
+      "Older",
+      "Shift",
+      "Sweep",
+      0,
+      3,
+      0
+    ],
+    [
+      "Woman",
+      "Older",
+      "Shift",
+      "Bob",
+      2,
+      1,
+      2
+    ],
+    [
+      "Man",
+      "Young",
+      "Campus",
+      "Crop",
+      3,
+      2,
+      1
+    ]
+  ],
+  "selection": "Use a skeleton-aware clone. Hide all named mesh nodes in meshes, enable only resolved season nodes. Keep bone ancestors visible. Resolve underHat using the hair key. Without a toque, substitute original hair. Set shared palette colors by material name on descendant primitives. Walk in place at 1 cycle per second.",
+  "period": 2560,
+  "underHat": {
+    "Sweep": "SweepUnderHat",
+    "Puff": "PuffUnderHat",
+    "Bob": "BobUnderHat",
+    "Crop": "CropUnderHat"
+  },
+  "seasons": {
+    "Summer": [
+      "{body}",
+      "{age}_{body}",
+      "Summer_{body}_{outfit}",
+      "{hair}",
+      "BareHands"
+    ],
+    "Winter": [
+      "{body}",
+      "{age}_{body}",
+      "Winter_{body}_{outfit}",
+      "{underHat}",
+      "Gloves",
+      "Toque_{hair}"
+    ]
+  },
+  "up": "+Y",
+  "forward": "-Z",
+  "right": "+X",
+  "animation": "Animation",
+  "clipSeconds": 1,
+  "seedRule": "Positive modulo period, then for each key in order take remainder modulo choice count and floor-divide by choice count. Use array item for choices and numeric index for palette_sRGB.",
+  "collider": {
+    "shape": "capsule",
+    "radius": 0.245,
+    "halfHeight": 0.685,
+    "center": [
+      0,
+      0.93,
+      0
+    ]
+  },
+  "visualOffsetY": {
+    "Summer": 0,
+    "Winter": 0
+  },
+  "crowdFile": "citizens-crowd.glb"
+}

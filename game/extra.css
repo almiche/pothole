@@ -1,0 +1,40 @@
+body{isolation:auto}body>canvas{z-index:0;position:fixed;inset:0}
+body>header,body>footer,body>#call,body>#event,body>#job,body>#touchJob{z-index:2}
+#load{z-index:5}
+body>footer{display:flex;pointer-events:none}
+#read{display:block}#call{top:var(--top)}header{top:var(--top)}
+#park{background:#d6fa54;color:#0b2036}
+#menu{font-size:20px;line-height:1}
+#options{position:fixed;z-index:4;right:var(--right);top:calc(var(--top) + 52px);padding:9px;border-radius:12px;background:#122336ed}
+#options:not([hidden]){display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#options button{min-height:44px;border-radius:6px;transform:none}
+#steer{--turn:0;width:clamp(145px,24vw,214px);height:var(--key);background:#10233ee6;box-shadow:inset 0 0 0 2px #091428,0 4px #0a1120;border-radius:45px;align-items:center;justify-content:space-between;padding:0 14px;color:#fff3da;font:900 23px Arial}
+#steer i{position:absolute;width:33%;height:84%;left:calc(33.5% + var(--turn) * 30%);background:#e1f978;border-radius:100px;pointer-events:none;box-shadow:0 2px 5px #050c23}
+#steer i:after{content:"";position:absolute;inset:32% 39%;border-left:3px solid #172a40;border-right:3px solid #172a40}
+#pedals #turbo{color:#96fffe;border:2px solid #60c5c2}
+#job{z-index:2}
+#touchJob{z-index:3;left:var(--left);right:var(--right)}
+#touchJob button{background:#112034;min-width:47px}
+body:not(.working) #touchJob{justify-content:center;bottom:calc(var(--bottom) + 54px)}
+body:not(.working) #touchJob button{background:#ddfa65;color:#102234;padding:0 15px;min-height:44px}
+.working :is(#options,.pad,header,footer,#call,#event){display:none!important}
+.working #job aside{left:var(--left);top:var(--top)}
+.working #job time{right:var(--right);top:var(--top)}
+@media(orientation:portrait){
+ #call{top:calc(var(--top) + 44px)}
+ #options{top:calc(var(--top) + 94px)}
+ #steer{width:42vw}
+ footer{left:calc(var(--left) + 21vw)}
+ #touchJob div{gap:4px}
+ #touchJob button{min-width:39px;padding:3px;font-size:10px}
+ #touchJob{flex-wrap:wrap;gap:6px}
+ .working #job aside{max-width:65vw}
+ body:not(.working) #touchJob{bottom:calc(var(--bottom) + 158px)}
+}
+
+.starting :is(.pad,header,footer,#call,#job,#touchJob,#event){display:none!important}
+#load{display:flex;flex-direction:column-reverse;justify-content:center;align-items:center;gap:6vh;background:radial-gradient(ellipse at 50% 35%,#285273,#081928)}
+#load img{width:min(82vw,95vh,560px)}
+#load b{font-size:clamp(14px,3vh,22px);letter-spacing:.04em}
+#options #auto{grid-column:span 2}
+#options{max-height:calc(100dvh - var(--top) - 100px);overflow:auto}
