@@ -1,4 +1,4 @@
-import {createImpacts} from './collisions'
+import {createImpacts,type TrafficCar} from './collisions'
 import {blocks} from './blocks'
 import * as T from 'three'
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js'
@@ -137,10 +137,16 @@ export async function populate(scene:T.Scene){
   [-117,-190,0,1,293],[3,-190,0,1,293],[-3,-190,0,1,293],[116,-190,0,1,293],
   [127,-190,0,1,293],[244,-190,0,1,293]
  ]
+ const sizes=models[0].map(model=>{
+  const size=new T.Box3().setFromObject(model).getSize(new V())
+  return {halfLength:size.z*.5+.04,halfWidth:size.x*.5+.04}
+ })
+ const kindFor=(i:number,j:number)=>(i+3*j)%13===2?2+j%2:(i+j)%3===0?1:0
  const routes=lanes.flatMap(([x,z,ux,uz,len],j)=>Array.from({length:3*Math.floor(len/39)},(_,i)=>({
   id:100*j+i,x,z,ux,uz,len,p:new V(),dist:0,speed:0,enabled:i%3===0,extra:i%3!==0,lane:j,offset:i*len/(3*Math.floor(len/39))+j*12,dir:[0,1,3,4,5,8,9].includes(j)?-1:1,
-  v:6.1+j%4*.98,kind:(i+3*j)%13===2?2+j%2:(i+j)%3===0?1:0,angle:0
+  v:6.1+j%4*.98,kind:kindFor(i,j),...sizes[kindFor(i,j)],angle:0,travel:0
  })))
+ const byLane=lanes.map((_,i)=>routes.filter(r=>r.lane===i))
  let active=0
  async function change(cold:boolean){
   const k=+cold
@@ -177,23 +183,49 @@ export async function populate(scene:T.Scene){
  const impacts=createImpacts()
  let trafficTime=0,density=0
  const assignedCars=new Set<number>()
- function traffic(dt:number,t:number,p:T.Vector3,v:T.Vector3,front:T.Vector3){
+ function traffic(dt:number,t:number,p:T.Vector3,v:T.Vector3,front:T.Vector3,extra:TrafficCar[]=[]){
   const phase=t%180
   density=T.MathUtils.smoothstep(phase,18,38)*(1-T.MathUtils.smoothstep(phase,96,116))
   const rate=1-.56*density
   trafficTime+=dt*rate
   for(const car of routes){
    const a=trafficTime*.94+car.lane
-   const flow=trafficTime+.86*Math.sin(a)
-   const s=wrap(car.offset+flow*car.dir*car.v,car.len)
-   car.p.set(car.x+s*car.ux,.036,car.z+s*car.uz)
-   car.angle=Math.atan2(-car.ux*car.dir,-car.uz*car.dir)
-   car.speed=car.v*rate*(1+.8084*Math.cos(a))
+   const dx=car.ux*car.dir,dz=car.uz*car.dir
+   car.angle=Math.atan2(-dx,-dz)
+   const desired=car.v*rate*(1+.8084*Math.cos(a))
+   if(!dt)car.speed=desired
+   let gap=Infinity
+   if(car.enabled&&dt){
+    const x=p.x-car.p.x,z=p.z-car.p.z,along=x*dx+z*dz
+    const cross=Math.abs(front.x*dz-front.z*dx)
+    if(p.y<1.5&&along>0&&Math.abs(x*dz-z*dx)<car.halfWidth+1.75+cross*1.85){
+     gap=along-car.halfLength-3.97
+    }
+    // Hold the queue behind a stopped driver. Use last tick's lane distances.
+    const lane=byLane[car.lane]
+    const index=car.id%100
+    for(let n=1;n<lane.length;n++){
+     const leader=lane[wrap(index+car.dir*n,lane.length)]
+     if(!leader.enabled)continue
+     const space=wrap((leader.offset-car.offset)*car.dir,car.len)
+     gap=Math.min(gap,space-leader.halfLength-car.halfLength-.9)
+     break
+    }
+   }
+   const target=Math.min(desired,Math.sqrt(14*Math.max(0,gap)))
+   car.speed+=T.MathUtils.clamp(target-car.speed,-11*dt,3.4*dt)
+   if(dt>0)car.speed=Math.min(car.speed,Math.max(0,gap)/dt)
+  }
+  for(const car of routes){
+   car.travel+=dt*car.speed
+   car.offset=wrap(car.offset+car.dir*dt*car.speed,car.len)
+   car.p.set(car.x+car.offset*car.ux,.036,car.z+car.offset*car.uz)
    // Add or retire rush-hour cars away from the player only.
    if(car.extra&&car.p.distanceToSquared(p)>48*48)
     car.enabled=density>.12+.8*((car.id*83)%101)/101
   }
-  return impacts.step(dt,p,v,routes.filter(r=>assignedCars.has(r.id)&&r.enabled&&r.p.distanceToSquared(p)<144),front)
+  const nearby:TrafficCar[]=routes.filter(r=>r.enabled&&(r.p.distanceToSquared(p)<144||impacts.pose(r.id)))
+  return impacts.step(dt,p,v,nearby.concat(extra),front)
  }
  function update(t:number,p:T.Vector3,working:boolean){
   for(const w of walkers){
@@ -234,7 +266,7 @@ export async function populate(scene:T.Scene){
     car.root.position.copy(r.p)
     if(pose)car.root.position.add(pose.offset)
     car.root.rotation.set(0,r.angle+(pose?.yaw??0),pose?.roll??0,'YXZ')
-    for(const w of car.wheels)w.rotation.x=-(trafficTime+.86*Math.sin(trafficTime*.94+r.lane))*r.v/.34
+    for(const w of car.wheels)w.rotation.x=-r.travel/.34
    }
   }
  }
@@ -259,7 +291,7 @@ export async function populate(scene:T.Scene){
   team.add(car,actor,lights);stranded.set(key,team)
   return team
  }
- return {driver,traffic,reset:()=>impacts.reset(),
-  vehicles:()=>routes.filter(r=>assignedCars.has(r.id)).map(r=>({id:r.id,x:r.p.x,z:r.p.z,angle:r.angle,speed:r.speed})),
+ return {driver,traffic,pose:impacts.pose,reset:()=>impacts.reset(),
+  vehicles:()=>routes.filter(r=>assignedCars.has(r.id)).map(r=>({id:r.id,x:r.p.x+(impacts.pose(r.id)?.offset.x??0),z:r.p.z+(impacts.pose(r.id)?.offset.z??0),angle:r.angle+(impacts.pose(r.id)?.yaw??0),speed:r.speed,halfLength:r.halfLength,halfWidth:r.halfWidth})),
   rush:()=>density>.5,patrolCar:(winter:boolean)=>models[+winter][2].clone(),change,update,stats:()=>({density,people:animations[active].filter(o=>o.root.visible).length,cars:carPools[active].filter(o=>o.root.visible).length})}
 }

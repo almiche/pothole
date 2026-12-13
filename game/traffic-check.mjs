@@ -32,11 +32,38 @@ try{
  })
  console.log(result)
  await shot('collision')
- let last=result.car.x
+ let last=result.car.x,side=result.car.z
  for(const [id,x,z] of result.frames){
-  assert.equal(id,result.car.id);assert.equal(z,-6);assert(Math.abs(last-x)<2);last=x
+  assert.equal(id,result.car.id);assert(Math.hypot(last-x,side-z)<3.6);last=x;side=z
  }
  assert(result.frames.at(-1)[4]>=1)
+ // Long idle and crossing runs, measured against the same centres as the renderer.
+ const contacts=await page.evaluate(()=>{
+  let checked=0,stopped=false
+  for(const [x,z,yaw,speed] of [[-88,-6,-Math.PI/2,0],[-87,-6,-Math.PI/2,25],[-3,-48,-Math.PI/2,0],[-7,-6,-Math.PI/2,14]]){
+   drive.reset(x,-z,yaw,speed)
+   for(let i=0;i<930;i++){
+    const self=drive.step(1,false)
+    for(const car of drive.vehicles()){
+     const dx=car.x-self.pos[0],dz=car.z-self.pos[2]
+     if(dx*dx+dz*dz>80||self.pos[1]>1.5)continue
+     const cx=-Math.sin(car.angle),cz=-Math.cos(car.angle)
+     const [fx,,fz]=self.nose
+     if(car.speed<.1)stopped=true
+     let separated=false
+     for(const [u,v] of [[cx,cz],[-cz,cx],[fx,fz],[-fz,fx]]){
+      const reach=3.3*Math.abs(u*fx+v*fz)+1.58*Math.abs(u*fz-v*fx)+car.halfLength*Math.abs(u*cx+v*cz)+car.halfWidth*Math.abs(u*cz-v*cx)
+      if(Math.abs(u*dx+v*dz)>=reach-.015)separated=true
+     }
+     if(!separated)throw Error(JSON.stringify({i,car,pos:self.pos,fx,fz}))
+     checked++
+    }
+   }
+  }
+  return {checked,stopped}
+ })
+ console.log(contacts)
+ assert(contacts.checked>50&&contacts.stopped)
  assert.deepEqual(errors,[])
  console.log('PASS stable lanes, continuous car identity and impact')
 }finally{await browser.close()}

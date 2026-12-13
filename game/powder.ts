@@ -1,5 +1,6 @@
 import * as T from 'three'
 import map from './world.json'
+import {stations} from './cycling'
 import rig from './dually-meters.json'
 
 const {clamp,smoothstep}=T.MathUtils
@@ -126,8 +127,10 @@ export class Snowpack{
     const l=2*(horizontal?w:d)-8,seed=x*.31+z*1.41+side*23.42
     const cx=horizontal?x-w+4:x+side*(w+.46)+1.95
     const cz=horizontal?z+side*(d+.46)-1.95:z-d+4
+    const racks=horizontal?stations.filter(([,sz])=>Math.abs(cz+1.95-sz)<2.3):[]
     this.patches.push(new Drift(cx,cz,horizontal,l,3.9,Math.ceil(l/.38),26,(s,t)=>{
-     const gap=horizontal&&Math.abs(cz+1.95-13)<1?smoothstep(Math.abs(cx+s+90),2,5):1
+     let gap=horizontal&&Math.abs(cz+1.95-13)<1?smoothstep(Math.abs(cx+s+90),2,5):1
+     for(const [sx] of racks)gap=Math.min(gap,smoothstep(Math.abs(cx+s-sx),4.55,6.35))
      const edge=smoothstep(Math.min(s,l-s),0,3)*smoothstep(Math.min(t,3.9-t),0,.54)
      const centre=1.95+.28*swell(s+seed,0)
      const crest=1.05+.5*swell(s*.6+seed,t)+.15*swell(s*1.38,t*2)+.03*swell(s*4,t*4)

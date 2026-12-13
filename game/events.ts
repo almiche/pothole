@@ -82,5 +82,9 @@ export function events(scene:T.Scene,pickup:T.Group){
   }
   return hit
  }
- return {root,advance,iced:()=>iced,state:()=>({incident:missions[Math.max(0,last)%missions.length].incident,age,hits,ship:ship.visible,bricks:bricks.filter(b=>blocks.visible&&b.mesh.visible).length})}
+ const moving=[
+  {id:-1,p:works.position,angle:-Math.PI/2,speed:12,halfLength:3.39,halfWidth:1.61,object:works},
+  {id:-2,p:bus.position,angle:-Math.PI/2,speed:8,halfLength:4.72,halfWidth:1.4,object:bus}
+ ]
+ return {moving,root,advance,iced:()=>iced,state:()=>({incident:missions[Math.max(0,last)%missions.length].incident,age,hits,ship:ship.visible,bricks:bricks.filter(b=>blocks.visible&&b.mesh.visible).length})}
 }

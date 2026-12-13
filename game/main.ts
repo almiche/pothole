@@ -1,3 +1,4 @@
+import {cycling} from './cycling'
 import {createGarage} from './garage'
 import {missions} from './missionPack'
 import {events} from './events'
@@ -92,6 +93,7 @@ for(const item of data.boxes){
 const lights=district(scene,(p,size,q)=>{road.add(solid(p,size,q).handle)})
 el('load').firstElementChild!.textContent='OPENING SHOPS…'
 const population=await populate(scene)
+const cyclists=cycling(scene)
 const pursuit=patrol(scene,population.patrolCar)
 const street=dress(scene,(p,size)=>{road.add(solid(p,size).handle)})
 const openingBlock=installMontreal(scene)
@@ -244,7 +246,7 @@ el('garage').onclick=()=>{
 const job=await installRepair({cone:coneModel,garage,driver:population.driver,campaign,supplies,scene,cam,player,chassis,keys,tool,worker,load,
  getState:()=>({winter,busy,contact,cold:cold?.crew}),
  brake:()=>{armed=false;touch.clear();speed=steer=drift=boost=slip=0;cameraDir.copy(front)}})
-const cinema=createCinema(scene,job.cast,()=>current.model,[player,shade,pursuit.root,story.root,job.sos.root,job.site,job.bayMesh,...props.map(p=>p.obj)],i=>campaign.card(i).title)
+const cinema=createCinema(scene,job.cast,()=>current.model,[player,shade,cyclists.root,pursuit.root,story.root,job.sos.root,job.site,job.bayMesh,...props.map(p=>p.obj)],i=>campaign.card(i).title)
 function film(replay=false,opening=false){
  keys.clear();touch.clear();el('options').hidden=true
  const turn=job.turn()
@@ -338,11 +340,6 @@ function tick(){
  const brick=story.advance(job.turn(),player.position,dt)
  const v=vec(chassis.linvel()),ang=vec(chassis.angvel()),pos=player.position
  if(brick){v.x*=.62;v.z*=.62;chassis.setLinvel(v,true);boost=0;crash=.42}
- const collision=population.traffic(dt,driveTime,pos,v,front)
- if(!autoJob&&!service&&pos.y<1.4&&collision.delta.lengthSq()>0){
-  v.add(collision.delta);chassis.setLinvel(v,true)
-  if(collision.impact>=3){hits++;crash=.4;boost=0;sfx('pothole_hit')}
- }
  const forward=v.dot(front),side=v.dot(right)
  speed=Math.hypot(forward,side)
  if(service>0){
@@ -478,6 +475,17 @@ function tick(){
   })
  }
  sync()
+ const velocity=vec(chassis.linvel())
+ const vehicles=story.moving.filter(c=>c.object.visible)
+ const collision=population.traffic(dt,driveTime,player.position,velocity,front,vehicles)
+ for(const c of vehicles){
+  const pose=population.pose(c.id)
+  if(pose)c.p.add(pose.offset)
+ }
+ if(!autoJob&&!service&&collision.delta.lengthSq()>0){
+  chassis.setLinvel(velocity.add(collision.delta),true)
+  if(collision.impact>=3){hits++;crash=.4;boost=0;sfx('pothole_hit')}
+ }
  const chased=pursuit.active()
  if(pursuit.advance(dt,player.position)){
   job.modifyRespect(-3);depot()
@@ -564,6 +572,7 @@ function draw(){
  job.draw()
  pursuit.draw()
  if(!job.locked())pursuit.camera(cam,player.position,front,right)
+ cyclists.update(driveTime,player.position,winter,job.locked(),cam)
  street.follow(player.position,cam.position)
  look.render(cam)
  job.capture(renderer.domElement)
@@ -597,7 +606,7 @@ function animate(now:number){
  }
  draw();requestAnimationFrame(animate)
 }
-if(params.has('check'))Object.assign(window,{drive:{vehicles:population.vehicles,garage,story,tickets:job.sos.tickets,cinema,supplies,campaign,pursuit,audioStats,counts:()=>instanceCounts(scene,cam),audits,reset,season,runLane,step(n:number,render=true){
+if(params.has('check'))Object.assign(window,{drive:{cyclists:cyclists.states,vehicles:population.vehicles,garage,story,tickets:job.sos.tickets,cinema,supplies,campaign,pursuit,audioStats,counts:()=>instanceCounts(scene,cam),audits,reset,season,runLane,step(n:number,render=true){
  for(let i=0;i<n;i++){if(cinema.active())cinema.advance(dt);else if(!campaign.paused()&&!garage.paused())tick()}
  if(render)draw()
  const tail=current.model.getObjectByName('Tailgate')!.getWorldPosition(new V())

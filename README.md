@@ -22,6 +22,10 @@ Each story call opens with a three-panel scene. Tap **Skip** or press Escape, Sp
 
 The top arrow tracks the latest SOS. Pull within 16 metres of any stranded resident to read their complaint. Tap their yellow message or press E to stop and help. **Repair** still takes you to the story job. Four roadside jobs rotate independently of the campaign and refresh away from the player. Rush hour brings heavier, slower traffic during each three-minute driving cycle.
 
+Look for the BIXI kiosk on the right past the first repair bay. Nine stations serve six bike circuits, with individual riders and three road cycling pelotons. Starting positions, colours and pace vary by session. The racks and riders are scenery. The pickup remains the playable vehicle.
+
+Civilian traffic brakes and queues behind a blocked lane. During an impact the simulation separates the car from the pickup every physics step, including while the car is skidding back toward its lane.
+
 Open **Garage** in the menu to visit the shop. You can also drive to the depot and tap **Garage** when nearby. Repair grades, SOS bonuses and escapes earn spendable REP. Improving a repair on retry pays the difference. Buy fuel and boost upgrades, a better blower, extra work time, a rocket tamper or a boost-powered glide. Purchases save in this browser and leave your public respect intact.
 
 ## Repair
@@ -42,7 +46,7 @@ In the menu, tap **Enable tilt**, grant permission if prompted and hold the phon
 Use Node.js 24. From `game/`, run `npm ci` and `npm run dev`. Run `npm run build` for a type-checked production build. Assets resolve relative to the deployment directory.
 
 - Run `node --experimental-transform-types geometry.mjs` to check 256 generated basins, saved geometry, material conservation and suspension. Run `node controls.test.mjs` for the standalone input checks.
-- Install Chromium with `npx playwright install chromium` and serve the build with `npx vite preview --port 4196`. From another terminal in `game/`, run `node test.mjs`, `node verify.mjs`, `node turns.mjs`, `node quality.mjs`, `node sequence.mjs`, `node route.mjs`, `node phone.mjs`, `node playtest.mjs`, `node slide.mjs`, `node cinema.mjs`, `node incidents.mjs`, `node campaign-check.mjs` and `node traffic-check.mjs`. The browser checks can also target a deployed build using a `SITE` URL with its trailing slash. Motion events in these checks are simulated.
+- Install Chromium with `npx playwright install chromium` and serve the build with `npx vite preview --port 4196`. From another terminal in `game/`, run `node test.mjs`, `node verify.mjs`, `node turns.mjs`, `node quality.mjs`, `node sequence.mjs`, `node route.mjs`, `node phone.mjs`, `node playtest.mjs`, `node slide.mjs`, `node cinema.mjs`, `node incidents.mjs`, `node campaign-check.mjs`, `node traffic-check.mjs` and `node cycling-check.mjs`. The browser checks can also target a deployed build using a `SITE` URL with its trailing slash. Motion events in these checks are simulated.
 
 ## City references
 
