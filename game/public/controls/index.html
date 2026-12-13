@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Pothole Montréal · Steering test</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#102534;color:#fff7dd;font:16px system-ui;padding:max(12px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+main{max-width:660px;margin:auto}header,section{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}
+b{color:#ffbf47;letter-spacing:.13em}button,select,#pad{font:inherit;font-weight:650;color:inherit;background:#234659;border:1px solid #6891a3;border-radius:12px;min-height:48px;padding:10px}
+button:active,#enable{background:#ffc34f;color:#102534}
+#track{position:relative;background:#091820;border-radius:8px;height:22px;margin:14px 10px}
+#track:before{content:"";position:absolute;left:50%;height:100%;border-left:2px dashed white}
+i{position:absolute;left:50%;width:18px;height:22px;margin-left:-9px;background:#61e2c2;border-radius:6px}
+#pad{touch-action:none;user-select:none;text-align:center;padding:24px 0;margin-top:12px}
+input{flex:1;min-width:100px;height:44px}p{margin:10px 0}output{font-variant-numeric:tabular-nums}
+</style>
+<main><header><b>POTHOLE · STEERING</b><output id=value>0%</output></header>
+<div id=track><i id=marker></i></div>
+<section><button id=enable>Enable tilt</button><button id=center>Recenter</button><button id=off>Touch only</button></section>
+<p id=status role=status>Touch ready. Tilt stays on this device.</p>
+<div id=pad>← Drag here to steer →</div>
+<p>Hold your phone in playing position, tap <strong>Enable tilt</strong> and keep still for a moment. Tilt left and right to move the marker. Dragging switches back to touch.</p>
+<p><a style="color:#61e2c2" href="../">Play Pothole Montréal</a> · These controls are experimental and only affect this test.</p>
+<details><summary>Simulate a phone rotation</summary>
+<section><label for=angle>Screen</label><select id=angle><option>0</option><option>90</option><option>180</option><option>270</option></select>
+<label for=lean>Simulate right lean ±35°</label><input type=range id=lean min=-35 max=35 value=0></section>
+</details></main>
+<script>
+const $=id=>document.getElementById(id), rad=Math.PI/180
+const clamp=x=>Math.max(-1,Math.min(1,x))
+function lateral(beta,gamma,angle){
+  const b=beta*rad,g=gamma*rad,a=angle*rad
+  return Math.asin(clamp(Math.cos(b)*Math.sin(g)*Math.cos(a)+Math.sin(b)*Math.sin(a)))/rad
+}
+function curve(x,dead=3,full=24){
+  return Math.sign(x)*Math.min(1,Math.max(0,(Math.abs(x)-dead)/(full-dead)))
+}
+function filter(prev,next,ms){return prev+(next-prev)*(1-Math.exp(-ms/65))}
+let generation=0, timer, owner=null, origin, baseline, zero, last, axis, angle, live=false
+const message=s=>$('status').textContent=s
+function paint(x){
+  axis=x
+  $('marker').style.left=(50+50*x)+'%'
+  $('value').textContent=Math.round(x*100)+'%'
+}
+function stop(reason){
+  generation++
+  live=false
+  clearTimeout(timer)
+  window.removeEventListener('deviceorientation',sample)
+  owner=null
+  baseline=[]
+  zero=last=undefined
+  paint(0)
+  message(reason+' · Touch ready')
+}
+function watch(ms){
+  clearTimeout(timer)
+  timer=setTimeout(()=>stop('No stable signal'),ms)
+}
+function calibrate(){
+  baseline=[]
+  zero=last=undefined
+  angle=screen.orientation.angle
+  paint(0)
+  message('Hold still in driving position')
+  watch(2000)
+}
+function sample(e){
+  if(!live)return
+  if(angle!==screen.orientation.angle)return stop('Rotated')
+  if(!Number.isFinite(e.beta)||!Number.isFinite(e.gamma))return
+  const now=performance.now(),x=lateral(e.beta,e.gamma,angle)
+  if(zero===undefined){
+    baseline.push({x,now})
+    const values=baseline.map(p=>p.x)
+    if(Math.max(...values)-Math.min(...values)>3){baseline=[{x,now}];return}
+    if(now-baseline[0].now<400||baseline.length<5)return
+    zero=values.reduce((a,b)=>a+b)/values.length
+    baseline=[]
+    message('Tilt active · Drag to exit')
+  }else{
+    if(now-last>750)return stop('Signal lost')
+    paint(filter(axis,curve(x-zero),now-last))
+  }
+  last=now
+  watch(750)
+}
+$('enable').onclick=async()=>{
+  stop('Checking tilt')
+  const token=generation,D=window.DeviceOrientationEvent
+  if(!window.isSecureContext||!D||!Number.isFinite(screen.orientation?.angle))return stop('Tilt unavailable')
+  try{
+    const grant=typeof D.requestPermission==='function'?await D.requestPermission():'granted'
+    if(token!==generation)return
+    if(grant!=='granted')return stop('Permission denied')
+    live=true
+    calibrate()
+    window.addEventListener('deviceorientation',sample)
+  }catch{if(token===generation)stop('Tilt blocked')}
+}
+$('center').onclick=()=>live?calibrate():stop('Enable tilt first')
+$('off').onclick=()=>stop('Tilt off')
+screen.orientation?.addEventListener('change',()=>stop('Rotated'))
+window.addEventListener('blur',()=>stop('Paused'))
+window.addEventListener('pagehide',()=>stop('Paused'))
+document.addEventListener('visibilitychange',()=>stop('Paused'))
+$('lean').oninput=$('angle').onchange=()=>{
+  stop('Simulation')
+  const a=+$('angle').value,x=+$('lean').value
+  paint(curve(lateral(x*Math.sin(a*rad),x*Math.cos(a*rad),a)))
+}
+const pad=$('pad')
+pad.onpointerdown=e=>{
+  if(owner!==null)return
+  stop('Drag')
+  owner=e.pointerId
+  origin=e.clientX
+  pad.setPointerCapture(owner)
+}
+pad.onpointermove=e=>{if(e.pointerId===owner)paint(curve(e.clientX-origin,5,64))}
+pad.onpointerup=pad.onpointercancel=pad.onlostpointercapture=e=>{
+  if(e.pointerId===owner)stop('Centered')
+}
+</script></html>

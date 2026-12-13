@@ -14,6 +14,10 @@ Tap **Play** or press Enter to begin. Music is on by default. Use the menu to mu
 - Tap **Repair** to jump to the work site, or stop at the marked site and press E. Clear debris, spread the fill and tamp it level.
 - **Reset** or R returns the truck to the starting street.
 
+## Optional steering test
+
+Open the [phone steering test](https://almiche.github.io/pothole/controls/) to compare relative thumb drag with opt-in tilt. Sensor input stays on your device. These inputs affect only the test page. Run `node controls.test.mjs` from `game/` for simulated orientation and permission checks.
+
 ## Development
 
 Use Node.js 24. From `game/`, run `npm ci` and `npm run dev`. Run `npm run build` for a type-checked production build. Assets resolve relative to the deployment directory.
