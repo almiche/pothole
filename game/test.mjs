@@ -26,6 +26,7 @@ try{
  assert(a.speed>15&&a.armed)
  await shot('behind')
  await page.setViewportSize({width:844,height:390})
+ await page.waitForFunction(()=>document.querySelector('canvas').width===844)
  await step(1,true);await shot('close')
  await page.keyboard.down('Space');const b=await step(110);await page.keyboard.up('Space')
  assert(b.speed<1&&!b.armed&&!(await step(70)).armed)

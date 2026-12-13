@@ -1,3 +1,4 @@
+import {installMontreal} from './montreal'
 import {installRepair} from './repair/job'
 import {populate,district,edges,jumps} from './district'
 import {slideDemand,guide} from './handling'
@@ -35,7 +36,16 @@ el('sound').onclick=toggle
 const renderer=new T.WebGLRenderer({antialias:false,powerPreference:'high-performance'})
 document.body.append(renderer.domElement)
 function resize(){cam.aspect=innerWidth/innerHeight;cam.fov=cam.aspect<.8?71:57;cam.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,lite?1.15:2.25,Math.sqrt((lite?1050000:2350000)/(innerWidth*innerHeight))))}
-onresize=resize;window.visualViewport?.addEventListener('resize',resize);resize()
+// Updating the drawing buffer clears it. A paused scene needs a new frame too.
+let redrawAfterResize:(()=>void)|undefined
+let pendingFrame=0
+function resized(){
+ if(pendingFrame)return
+ pendingFrame=requestAnimationFrame(()=>{
+  pendingFrame=0;resize();redrawAfterResize?.()
+ })
+}
+onresize=resized;window.visualViewport?.addEventListener('resize',resized);resize()
 scene.background=new T.Color(0x9abac7);scene.fog=new T.FogExp2(0x9abac7,.006)
 const sun=new T.DirectionalLight(0xffdcaa,1.73);sun.position.set(-50,90,38)
 const skyLight=new T.HemisphereLight(0xffeee7,0x9e92be,1.56)
@@ -76,6 +86,7 @@ const lights=district(scene,(p,size,q)=>{road.add(solid(p,size,q).handle)})
 el('load').firstElementChild!.textContent='OPENING SHOPS…'
 const population=await populate(scene)
 const street=dress(scene,(p,size)=>{road.add(solid(p,size).handle)})
+const openingBlock=installMontreal(scene)
 street.season(false)
 // A posed sidewalk cameo, separate from the runtime crowd rig.
 const neighbours=await load('residents')
@@ -139,7 +150,7 @@ async function season(value:boolean){
   await population.change(value)
   powder!.root.visible=value
   scene.background=new T.Color(value?0xafc3da:0x9abac7)
-  street.season(value);placeNeighbours(value);sun.intensity=value?1.06:1.73;look.rim.intensity=value?.52:.86;skyLight.color.setHex(value?0xbdd0ff:0xffeee7)
+  street.season(value);openingBlock.season(value);placeNeighbours(value);sun.intensity=value?1.06:1.73;look.rim.intensity=value?.52:.86;skyLight.color.setHex(value?0xbdd0ff:0xffeee7)
   depth=0
   winter=value;town.visible=worker.visible=summer.model.visible=!value
   cold.city.visible=cold.crew.visible=cold.vehicle.model.visible=value
@@ -409,12 +420,12 @@ started=params.has('check')&&!params.has('title')
 reset();world.step();if(params.has('powder'))await runLane(4);draw()
 el('load').remove()
 let stamp=performance.now(),acc=0
+redrawAfterResize=()=>{
+ if(!started||params.has('check')||!el('options').hidden)draw()
+}
 if(started)document.body.classList.remove('starting')
 else{
- const redraw=()=>{if(!started)draw()}
- window.addEventListener('resize',redraw)
  mountTitle(on=>{
-  window.removeEventListener('resize',redraw)
   started=true;armed=automatic
   document.body.classList.remove('starting')
   cam.clearViewOffset();resize()
