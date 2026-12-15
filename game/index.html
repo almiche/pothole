@@ -12,4 +12,31 @@
 <div class="pad" id="steer" aria-label="Slide to steer"><span></span><span></span></div>
 <div class="pad" id="pedals"><button id="tar" hidden aria-label="Drop tar for 45 litres of asphalt">TAR</button><button id="turbo" data-pad="KeyB">BOOST</button><button id="brake" data-pad="Space">BRAKE</button><button data-pad="KeyW">GAS</button></div>
 <div id="load"><b>LOADING MONTRÉAL…</b><img src="./title/logo.svg" alt="Pothole"></div>
+<script>
+ const loading=document.getElementById('load')
+ function failed(error){
+  if(!loading.isConnected || loading.querySelector('button'))return
+  console.error(error)
+  loading.querySelector('b').textContent=/webgl/i.test(String(error))
+   ? '3D graphics unavailable. Open in a browser with WebGL 2 enabled.'
+   : 'Couldn’t load Montréal. Check your connection and try again.'
+  const retry=document.createElement('button')
+  retry.textContent='Try again'
+  retry.onclick=()=>location.reload()
+  loading.prepend(retry)
+ }
+ // A successful HTTP response can still contain an empty module.
+ window.addEventListener('DOMContentLoaded',async ()=>{
+  if(document.body.dataset.booting || loading.querySelector('button'))return
+  const entry=document.querySelector('script[type="module"][src]')
+  try{
+   await import(entry.src+'?retry='+Date.now())
+   if(!document.body.dataset.booting)failed('Empty game script')
+  }catch(error){failed(error)}
+ })
+ window.addEventListener('error',event=>{
+  if(event.target instanceof HTMLScriptElement || event.error)failed(event.error || 'Script failed')
+ },true)
+ window.addEventListener('unhandledrejection',event=>failed(event.reason))
+</script>
 <script type="module" src="./main.ts"></script></html>

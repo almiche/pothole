@@ -29,6 +29,7 @@ import R from '@dimforge/rapier3d-compat'
 import data from './world.json'
 import rig from './dually-meters.json'
 
+document.body.dataset.booting='true'
 fitGame()
 const V=T.Vector3,Q=T.Quaternion,up=new V(0,1,0),nose=new V(0,0,-1)
 const el=(id:string)=>document.getElementById(id)!

@@ -135,3 +135,6 @@ body:has(#roadsideOffer[open]) :is(.pad,body>footer,#incident,#touchJob,#event){
 #steer span+span:before{transform:translateX(-15%) rotate(-135deg)}
 #steer[data-dir=left] span:first-child,#steer[data-dir=right] span+span{background:#dcfb67;color:#122132;transform:translateY(3px);box-shadow:0 1px #071625}
 @media(orientation:portrait){body:not(.working) #touchJob{bottom:calc(var(--bottom) + var(--key) + 72px)}}
+#load:has(button){text-align:center;padding:20px;gap:3vh}
+#load:has(button) img{max-height:40vh;object-fit:contain}
+#load button{pointer-events:auto;padding:12px 24px;background:#d6fa54;color:#0b2036;border-radius:8px}

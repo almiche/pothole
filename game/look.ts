@@ -1,3 +1,4 @@
+declare const cityParts:string[]
 import * as T from 'three'
 import {FullScreenQuad} from 'three/addons/postprocessing/Pass.js'
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
@@ -29,8 +30,45 @@ export type Audit={vertices:number,badNormals:number,missing:number,glazing:numb
 let heroProbe:T.Texture|undefined
 export const audits:Record<string,Audit>={}
 const loader=new GLTFLoader()
+async function download(url:string) {
+ const controller=new AbortController()
+ const timer=setTimeout(()=>controller.abort(),60000)
+ try {
+  const response=await fetch(url,{signal:controller.signal})
+  if(!response.ok)throw Error(url+' returned '+response.status)
+  return await response.arrayBuffer()
+ } finally {clearTimeout(timer)}
+}
+
+async function model(name:string) {
+ const url='./'+name+'.glb'
+ const version=/^(hatch|van|police-)/.test(name)?'fleet3':'arcade2'
+ for(let attempt=0;attempt<3;attempt++){
+  try {
+   let data:ArrayBuffer
+   if(attempt===1 && name==='montreal' && cityParts.length>0){
+    // Some connections return HTTP 200 with an empty body for large files.
+    const parts=await Promise.all(cityParts.map(download))
+    data=await new Blob(parts).arrayBuffer()
+   }else{
+    data=await download(url+(attempt===0?'?v='+version:attempt===1?'':'?retry='+Date.now()))
+   }
+   const header=new DataView(data)
+   if(data.byteLength<20 || header.getUint32(0,true)!==0x46546c67 ||
+      header.getUint32(8,true)!==data.byteLength)throw Error('Incomplete '+name)
+   return await loader.parseAsync(data,'./')
+  }catch(error){
+   if(attempt===2)throw error
+   console.warn('Retrying '+name,error)
+   const label=document.querySelector('#load b')
+   if(label)label.textContent='RETRYING '+name.toUpperCase()+'…'
+  }
+ }
+ throw Error('Could not load '+name)
+}
+
 export async function load(name:string) {
- const result=await loader.loadAsync('./'+name+'.glb?v='+(/^(hatch|van|police-)/.test(name)?'fleet3':'arcade2'))
+ const result=await model(name)
  const root=result.scene;root.animations=result.animations
  const report=audits[name]={vertices:0,badNormals:0,missing:0,glazing:0,paint:0}
  const handled=new Set<T.Material>()
